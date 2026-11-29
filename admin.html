@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>水餃團後台</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#16284d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="css/admin.css">
+<style>
+.gate{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--navy);color:#fff}
+.gate .box{background:var(--card);color:var(--text);border-radius:22px;padding:28px 22px;max-width:380px;width:100%;text-align:center}
+.gate h1{font-size:26px;font-weight:900;margin-bottom:6px}
+.gate p{color:var(--text-2);margin:0 0 18px}
+.gate .gbtn{display:flex;justify-content:center;min-height:44px}
+.gate a{display:inline-block;margin-top:16px;color:var(--text-2)}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{background:linear-gradient(90deg,var(--line-2) 0,var(--line) 50%,var(--line-2) 100%);background-size:200% 100%;animation:sk 1.2s infinite linear;border-radius:18px;height:160px}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.skel{animation:none}}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.weekchips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.chip.info{background:color-mix(in srgb,var(--navy) 12%,transparent);color:var(--accent-ink)}
+.chip.extra{background:var(--sun-soft);color:var(--sun-text)}
+.empty{text-align:center;color:var(--text-2);padding:36px 16px}
+.orow .acts{display:flex;gap:6px;flex-wrap:wrap}
+.orow .acts .btn{flex:1 1 auto}
+.btn-danger{background:var(--card);color:var(--brick);border:2px solid var(--brick);font-weight:700}
+.mailline{font-size:14px;color:var(--text-2);margin-top:8px}
+.daychips{display:flex;gap:8px;flex-wrap:wrap}
+.daychips .chipbtn small{font-weight:500;color:inherit;opacity:.8;margin-left:4px}
+.toast[data-kind="err"]{background:var(--brick)}
+.who-mini{font-size:13px;color:#aebbd6;padding:0 8px;word-break:break-all}
+.side-foot button{margin-top:8px;background:transparent;border:2px solid rgba(255,255,255,.3);color:#fff;border-radius:12px;padding:6px 12px;font-size:14px;cursor:pointer}
+.orow .who b{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+</style>
+<script>function gsiLoaded(){window.dispatchEvent(new Event('gsi-ready'))}</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="gsiLoaded()"></script>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="box">
+    <h1>水餃團後台</h1>
+    <p id="gateMsg">請用團主的 Google 帳號登入</p>
+    <div class="gbtn" id="gbtn"></div>
+    <a href="./">回顧客頁面</a>
+  </div>
+</div>
+
+<div class="shell" id="shell" hidden>
+
+<aside class="side" aria-label="後台選單">
+  <div class="logo"><i class="ti ti-salad" aria-hidden="true"></i><div>大溪水餃團<small>管理後台</small></div></div>
+  <button class="nav" data-go="dash" aria-current="page"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>本週總覽</button>
+  <button class="nav" data-go="orders"><i class="ti ti-receipt" aria-hidden="true"></i>訂單<span class="badge" id="bCheck" hidden></span></button>
+  <button class="nav" data-go="proxy"><i class="ti ti-user-plus" aria-hidden="true"></i>代客下單</button>
+  <button class="nav" data-go="wish"><i class="ti ti-sparkles" aria-hidden="true"></i>許願池<span class="badge" id="bWish" hidden></span></button>
+  <button class="nav" data-go="cal"><i class="ti ti-calendar-month" aria-hidden="true"></i>月曆與休團</button>
+  <button class="nav" data-go="notice"><i class="ti ti-speakerphone" aria-hidden="true"></i>跑馬燈公告</button>
+  <button class="nav" data-go="settings"><i class="ti ti-settings" aria-hidden="true"></i>設定</button>
+  <div class="side-foot">
+    <div class="who-mini" id="whoMini"></div>
+    <button id="logout">登出</button>
+  </div>
+</aside>
+
+<header class="mtop">
+  <div class="logo"><i class="ti ti-salad" aria-hidden="true"></i>水餃團後台</div>
+  <button class="mgear" data-go="settings" aria-label="設定"><i class="ti ti-settings"></i></button>
+</header>
+
+<main>
+
+<!-- 總覽 -->
+<section class="view active" id="dash">
+  <div class="top">
+    <div><h1>本週總覽</h1><p id="dashSub"></p></div>
+    <button class="btn btn-ghost" id="settleBtn"><i class="ti ti-refresh" aria-hidden="true"></i>立即結算</button>
+  </div>
+  <div class="weekchips" id="dashWeeks"></div>
+  <div id="dashBody"><div class="skel"></div></div>
+</section>
+
+<!-- 訂單 -->
+<section class="view" id="orders">
+  <div class="top">
+    <div><h1>訂單</h1><p>核對末五碼後按「確認收款」</p></div>
+    <button class="btn btn-primary" data-go="proxy"><i class="ti ti-user-plus" aria-hidden="true"></i>代客下單</button>
+  </div>
+  <div class="weekchips" id="ordWeeks"></div>
+  <div class="filters">
+    <button class="chipbtn" aria-pressed="true" data-ofilter="">全部</button>
+    <button class="chipbtn" aria-pressed="false" data-ofilter="待核對">待核對</button>
+    <button class="chipbtn" aria-pressed="false" data-ofilter="待付款">待付款</button>
+    <button class="chipbtn" aria-pressed="false" data-ofilter="預訂中">預訂中</button>
+    <button class="chipbtn" aria-pressed="false" data-ofilter="line">LINE 代訂</button>
+    <div class="search-wrap"><i class="ti ti-search" aria-hidden="true"></i><input class="search" id="q" placeholder="搜尋姓名、手機、Email" aria-label="搜尋"></div>
+  </div>
+  <div class="olist" id="olist"><div class="skel"></div></div>
+</section>
+
+<!-- 代客下單 -->
+<section class="view" id="proxy">
+  <div class="top">
+    <div><h1>代客下單</h1><p>給用 LINE 聯繫的顧客；結單後補的單直接成立</p></div>
+  </div>
+  <div class="formgrid">
+    <div class="panel">
+      <div class="fsec"><h3>配送日</h3><div class="daychips" id="pDays"></div></div>
+      <div class="fsec"><h3>取貨點</h3><div class="pts" id="pPts" role="radiogroup" aria-label="取貨點"></div></div>
+      <div class="fsec"><h3>口味與袋數</h3><div id="pFlv"></div></div>
+      <div class="fsec">
+        <h3>顧客資料</h3>
+        <div class="fields">
+          <div class="field"><label for="cn">姓名</label><input id="cn" maxlength="20" placeholder="葉大雄"></div>
+          <div class="field"><label for="cp">手機</label><input id="cp" inputmode="tel" maxlength="12" placeholder="0912345678"></div>
+          <div class="field full"><label for="ce">Email <small>選填，沒填就只通知你</small></label><input id="ce" type="email" placeholder="name@gmail.com"></div>
+          <div class="field full" id="payField" hidden><label>付款狀態</label>
+            <div class="radios">
+              <button class="chipbtn" aria-pressed="true" data-paystat="待付款">待付款</button>
+              <button class="chipbtn" aria-pressed="false" data-paystat="現金">現金</button>
+              <button class="chipbtn" aria-pressed="false" data-paystat="已收款">已收款</button>
+            </div>
+          </div>
+          <div class="field full"><label for="cm">備註 <small>選填</small></label><textarea id="cm" maxlength="100" placeholder="LINE 暱稱、取貨時間等"></textarea></div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel summary" aria-live="polite">
+      <div class="panel-head"><h2>確認內容</h2></div>
+      <div class="row"><span>配送</span><span id="sDay">-</span></div>
+      <div class="row"><span>取貨點</span><span id="sPt">尚未選擇</span></div>
+      <div class="row"><span>袋數</span><span id="sBags">0 袋</span></div>
+      <div class="row"><span>金額</span><span class="big" id="sAmt">0 元</span></div>
+      <div class="capbox ok" id="capbox"></div>
+      <div class="capbox" id="postInfo" style="background:var(--sun-soft);color:var(--text)" hidden>
+        <b><i class="ti ti-truck-delivery" aria-hidden="true"></i> 已過結單：這筆直接成立、一定出貨</b>
+      </div>
+      <button class="btn btn-primary" id="pSubmit">建立訂單</button>
+    </aside>
+  </div>
+</section>
+
+<!-- 許願池 -->
+<section class="view" id="wish">
+  <div class="top"><div><h1>許願池留言板</h1><p>顧客看到的姓名只露第一個字，你可以回覆或隱藏</p></div></div>
+  <div class="wgrid">
+    <div id="wlist"><div class="skel"></div></div>
+    <div class="panel rank"><div class="panel-head"><h2>留言狀況</h2></div><div id="wrank"></div></div>
+  </div>
+</section>
+
+<!-- 月曆 -->
+<section class="view" id="cal">
+  <div class="top"><div><h1>月曆與休團</h1><p>每列一週，週四結單，週六日配送。關閉的週次顧客無法下單。</p></div></div>
+  <div class="monthkpi" id="mkpi"></div>
+  <div class="calhead">
+    <button class="iconbtn" data-month="-1" aria-label="上個月"><i class="ti ti-chevron-left"></i></button>
+    <h2 id="mtitle"></h2>
+    <button class="iconbtn" data-month="1" aria-label="下個月"><i class="ti ti-chevron-right"></i></button>
+    <div class="legend">
+      <span><i style="background:var(--sun)"></i>今天</span>
+      <span style="color:var(--brick);font-weight:700"><i class="ti ti-alarm" aria-hidden="true" style="width:auto;height:auto"></i>結單日</span>
+      <span><i style="background:repeating-linear-gradient(135deg,var(--brick) 0 3px,transparent 3px 6px)"></i>休團</span>
+    </div>
+  </div>
+  <div class="cal" id="calgrid"><div class="skel"></div></div>
+</section>
+
+<!-- 公告 -->
+<section class="view" id="notice">
+  <div class="top"><div><h1>跑馬燈公告</h1><p>顯示在顧客首頁最上方，可同時開多則，輪流捲動</p></div></div>
+  <div class="panel" style="margin-bottom:18px">
+    <div class="panel-head"><h2>新增公告</h2></div>
+    <div class="fields">
+      <div class="field full"><label for="nt">內容 <small>最多 40 字</small></label><input id="nt" maxlength="40" placeholder="12/26、12/27 出國休團，1 月恢復正常"><div class="counter" id="ntc">0 / 40</div></div>
+      <div class="field"><label for="ns">開始日 <small>選填</small></label><input id="ns" type="date"></div>
+      <div class="field"><label for="ne">結束日 <small>選填，到期自動下架</small></label><input id="ne" type="date"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn btn-primary" id="addN"><i class="ti ti-plus" aria-hidden="true"></i>新增公告</button></div>
+  </div>
+  <div class="nlist" id="nlist"><div class="skel"></div></div>
+</section>
+
+<!-- 設定 -->
+<section class="view" id="settings">
+  <div class="top"><div><h1>設定</h1><p>改完按下方「儲存變更」才會生效</p></div></div>
+  <nav class="sjump" aria-label="設定分類">
+    <a href="#s-price">價格</a><a href="#s-flavor">口味</a><a href="#s-point">取貨點</a><a href="#s-rule">成團規則</a><a href="#s-bank">轉帳帳號</a><a href="#s-mail">寄信</a>
+  </nav>
+  <div class="sgrid" id="sBody"><div class="skel"></div></div>
+</section>
+
+</main>
+</div>
+
+<nav class="mtab" id="mtab" aria-label="後台選單" hidden>
+  <button data-go="dash" aria-current="page"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>總覽</button>
+  <button data-go="orders"><i class="ti ti-receipt" aria-hidden="true"></i>訂單</button>
+  <button data-go="proxy"><i class="ti ti-user-plus" aria-hidden="true"></i>代訂</button>
+  <button data-go="wish"><i class="ti ti-sparkles" aria-hidden="true"></i>許願池</button>
+  <button data-go="cal"><i class="ti ti-calendar-month" aria-hidden="true"></i>月曆</button>
+  <button data-go="notice"><i class="ti ti-speakerphone" aria-hidden="true"></i>公告</button>
+</nav>
+
+<dialog id="offdlg">
+  <form method="dialog" class="dlg">
+    <h2 id="offTitle">關閉訂購</h2>
+    <p id="offDesc"></p>
+    <div class="field"><label for="offReason">休團原因 <small>會寫進通知信</small></label><input id="offReason" maxlength="20" placeholder="出國旅遊"></div>
+    <label class="chk"><input type="checkbox" id="offNotice" checked>同時新增一則跑馬燈公告</label>
+    <div class="acts">
+      <button class="btn btn-ghost" value="cancel">先不要</button>
+      <button class="btn btn-navy" value="ok">確定關閉</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="savebar" id="savebar" hidden role="status">
+  <span>有未儲存的變更</span>
+  <button class="btn btn-ghost btn-sm" id="sReset">取消</button>
+  <button class="btn btn-primary btn-sm" id="sSave">儲存變更</button>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/api.js"></script>
+<script>
+const A = { view: 'dash', dash: null, week: null, orders: [], ofilter: '', settings: null, calMonth: null, proxy: { date: null, pointId: null, qty: {}, pay: '待付款', dash: null } };
+const SST = { booking: ['wait', '募集中'], formed: ['ok', '已成團'], failed: ['no', '已流團'], extra: ['extra', '補單出貨'], empty: ['info', '尚無訂單'] };
+const ORDER_CHIP = { '預訂中': 'wait', '待付款': 'no', '待核對': 'wait', '已收款': 'paid', '現金': 'ok', '已取貨': 'ok', '未成立': 'no', '已取消': 'no' };
+
+/* ---------- 登入閘門 ---------- */
+function gate(msg) {
+  $('#gate').hidden = false; $('#shell').hidden = true; $('#mtab').hidden = true;
+  $('#gateMsg').textContent = msg || '請用團主的 Google 帳號登入';
+  Auth.button($('#gbtn'), { width: 280 });
+}
+Auth.onChange(async user => {
+  if (!user) return gate();
+  try {
+    const me = await api('whoami');
+    if (!me.isAdmin) { Auth.clear(); return gate(`${me.email} 不是團主帳號，請換帳號登入`); }
+    $('#gate').hidden = true; $('#shell').hidden = false; $('#mtab').hidden = false;
+    $('#whoMini').textContent = me.email;
+    go(location.hash.slice(1) || 'dash');
+  } catch (e) { gate(e.message); }
+});
+$('#logout').onclick = () => { Auth.clear(); };
+
+/* ---------- 路由 ---------- */
+const LOADERS = { dash: loadDash, orders: loadOrders, proxy: loadProxy, wish: loadWishes, cal: loadCal, notice: loadNotices, settings: loadSettings };
+function go(name) {
+  if (!LOADERS[name]) name = 'dash';
+  if (A.view === 'settings' && name !== 'settings' && !$('#savebar').hidden && !confirm('設定還沒儲存，要離開嗎？')) return;
+  $('#savebar').hidden = true;
+  A.view = name;
+  if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === name));
+  $$('[data-go]').forEach(b => { if (!b.classList.contains('btn')) b.dataset.go === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  window.scrollTo({ top: 0 });
+  LOADERS[name]();
+}
+
+function fail(box, e) { $(box).innerHTML = `<div class="empty"><p>${esc(e.message)}</p><button class="btn btn-ghost" onclick="go(A.view)">重試</button></div>`; }
+function badges(c) {
+  $('#bCheck').hidden = !c.toCheck; $('#bCheck').textContent = c.toCheck;
+  $('#bWish').hidden = !c.newWishes; $('#bWish').textContent = c.newWishes;
+}
+function weekChips(box, weeks, cur, attr) {
+  $(box).innerHTML = weeks.map(w => `<button class="chipbtn" aria-pressed="${w === cur}" data-${attr}="${w}">${dayLabel(w)} 週末</button>`).join('');
+}
+
+/* ---------- 總覽 ---------- */
+async function loadDash() {
+  try { A.dash = await api('admin.dashboard', A.week ? { week: A.week } : {}); }
+  catch (e) { return fail('#dashBody', e); }
+  const d = A.dash; A.week = d.week;
+  badges(d.counts);
+  weekChips('#dashWeeks', d.weeks, d.week, 'dweek');
+  $('#dashSub').textContent = `配送 ${dayLabel(d.week)}、${dayLabel(addDays(d.week, 1))}`;
+  const banner = d.state === 'off'
+    ? `<div class="banner closed"><i class="ti ti-plane-departure" aria-hidden="true"></i><div>這週休團（${esc(d.reason)}）。到「月曆與休團」可以恢復開放。</div></div>`
+    : d.state === 'open'
+      ? `<div class="banner open"><i class="ti ti-alarm" aria-hidden="true"></i><div>結單倒數 <b>${countdown(d.cutoff)}</b>（${esc(d.cutoffLabel)}），時間到會自動結算並寄信。</div></div>`
+      : d.state === 'upcoming'
+        ? `<div class="banner open"><i class="ti ti-calendar" aria-hidden="true"></i><div>這週還沒開放給顧客（${esc(d.cutoffLabel)} 結單）。</div></div>`
+        : `<div class="banner closed"><i class="ti ti-lock" aria-hidden="true"></i><div>已過結單（${esc(d.cutoffLabel)}）。你補的訂單直接成立、一定出貨，只受每日 ${d.dailyCapBags} 袋上限限制；付款期限 ${esc(d.payDeadlineLabel)}。</div></div>`;
+  const allBags = d.days.reduce((s, x) => s + x.used, 0);
+  const formed = d.days.reduce((s, x) => s + x.sessions.filter(z => z.status === 'formed').length, 0);
+  $('#dashBody').innerHTML = banner + `
+    <div class="kpis">
+      <div class="kpi hot"><div class="k"><i class="ti ti-shopping-bag" aria-hidden="true"></i>這週總袋數</div><div class="v">${allBags} <small>/ ${d.dailyCapBags * 2}</small></div></div>
+      <div class="kpi"><div class="k"><i class="ti ti-circle-check" aria-hidden="true"></i>已成團場次</div><div class="v">${formed} <small>場</small></div></div>
+      <div class="kpi"><div class="k"><i class="ti ti-cash" aria-hidden="true"></i>待核對付款</div><div class="v">${d.counts.toCheck} <small>筆</small></div></div>
+      <div class="kpi"><div class="k"><i class="ti ti-sparkles" aria-hidden="true"></i>待回覆留言</div><div class="v">${d.counts.newWishes} <small>則</small></div></div>
+    </div>
+    <div class="days">${d.days.map(day => `
+      <div class="panel">
+        <div class="panel-head"><h2>${esc(day.label)}</h2><span class="chip ${day.used >= d.dailyCapBags ? 'no' : 'wait'}">剩 ${d.dailyCapBags - day.used} 袋</span></div>
+        <div class="cap">當日已訂 <strong>${day.used}</strong> / ${d.dailyCapBags} 袋<div class="meter ${day.used >= d.dailyCapBags ? 'over' : ''}"><span style="width:${Math.min(100, Math.round(day.used / d.dailyCapBags * 100))}%"></span></div></div>
+        ${day.sessions.map(s => {
+          const dots = Array.from({ length: d.bagsToForm }, (_, j) => `<span class="${j < s.bags ? 'on' : ''}"></span>`).join('');
+          const [c, l] = SST[s.status];
+          const canAdd = d.state === 'closed' && s.enabled;
+          return `<div class="srow ${s.status === 'formed' ? 'ok' : ''}">
+            <div><h3>${esc(s.pointName)}${s.enabled ? '' : '（停用）'}</h3><div class="mini" aria-label="${s.bags} 袋">${dots}<em>${s.bags} 袋${s.failedBags ? `，流團 ${s.failedBags} 袋` : ''}${s.extraBags ? `，含補單 ${s.extraBags} 袋` : ''}</em></div></div>
+            <span style="display:flex;gap:8px;align-items:center"><span class="chip ${c}">${l}</span>${canAdd ? `<button class="btn btn-ghost btn-sm" data-addto="${day.date}|${s.pointId}">補單</button>` : ''}</span>
+          </div>`;
+        }).join('')}
+      </div>`).join('')}
+    </div>
+    <div class="panel prep" id="prepBox"><div class="skel" style="height:120px"></div></div>`;
+  loadPrep();
+}
+
+async function loadPrep() {
+  let p;
+  try { p = await api('admin.prep', { week: A.week }); } catch (e) { return fail('#prepBox', e); }
+  A.prepCsv = p.csv;
+  $('#prepBox').innerHTML = `<div class="panel-head"><h2>備料彙總</h2>
+      <button class="btn btn-navy btn-sm" id="csvBtn"><i class="ti ti-download" aria-hidden="true"></i>下載出貨清單</button></div>
+    <p class="hint2" style="margin:-6px 0 12px">只算確定出貨的訂單（成團、補單）</p>
+    <div class="prep-grid">${p.days.map(day => `
+      <div class="prep-cell"><h3>${esc(day.label)}</h3>
+        ${p.flavors.map(f => `<div class="line"><span>${esc(f.name)}</span><b>${day.byFlavor[f.id] || 0} 袋</b></div>`).join('')}
+        <div class="line sum"><span>合計</span><b>${day.bags} 袋　${day.pieces} 顆</b></div>
+        ${p.points.filter(pt => day.byPoint[pt.id]).map(pt => `<div class="line" style="font-size:15px;color:var(--text-2)"><span>${esc(pt.name)}</span><b>${day.byPoint[pt.id]} 袋</b></div>`).join('')}
+      </div>`).join('')}</div>`;
+  $('#csvBtn').onclick = () => {
+    const blob = new Blob(['﻿' + A.prepCsv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `出貨清單_${A.week}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+}
+
+$('#settleBtn').onclick = e => busy(e.currentTarget, async () => {
+  try {
+    const r = await api('admin.settleNow');
+    toast(r.settled.length ? r.settled.map(x => `${dayLabel(x.week)} 成團 ${x.formed} 筆、流團 ${x.failed} 筆`).join('；') : '沒有需要結算的週次');
+    loadDash();
+  } catch (err) { toast(err.message, 'err'); }
+});
+
+/* ---------- 訂單 ---------- */
+async function loadOrders() {
+  if (!A.dash) { try { A.dash = await api('admin.dashboard', A.week ? { week: A.week } : {}); A.week = A.dash.week; } catch (e) { return fail('#olist', e); } }
+  weekChips('#ordWeeks', A.dash.weeks, A.week, 'oweek');
+  const f = A.ofilter;
+  const payload = { week: A.week, q: $('#q').value.trim() };
+  if (f === 'line') payload.source = 'line'; else if (f) payload.status = f;
+  try { A.orders = await api('admin.listOrders', payload); } catch (e) { return fail('#olist', e); }
+  renderOrders();
+}
+
+function renderOrders() {
+  const head = `<div class="orow head"><span>訂單</span><span>顧客</span><span>場次</span><span>袋數</span><span>金額</span><span>付款</span><span></span></div>`;
+  if (!A.orders.length) { $('#olist').innerHTML = head + '<div class="empty">沒有符合的訂單</div>'; return; }
+  $('#olist').innerHTML = head + A.orders.map(o => {
+    const acts = [];
+    if (o.status === '待核對') acts.push(`<button class="btn btn-navy btn-sm" data-st="${o.id}|已收款">確認收款</button>`);
+    if (o.status === '待付款') acts.push(`<button class="btn btn-navy btn-sm" data-st="${o.id}|已收款">已收款</button>`, `<button class="btn btn-ghost btn-sm" data-st="${o.id}|現金">現金</button>`);
+    if (o.status === '已收款' || o.status === '現金') acts.push(`<button class="btn btn-ghost btn-sm" data-st="${o.id}|已取貨">已取貨</button>`);
+    if (['預訂中', '待付款', '待核對', '已收款', '現金'].includes(o.status)) acts.push(`<button class="btn btn-danger btn-sm" data-st="${o.id}|已取消">取消</button>`);
+    return `<div class="orow">
+      <span class="num">${esc(o.id)}</span>
+      <div class="who"><b>${esc(o.name)} ${o.source === 'line' ? '<span class="chip line">LINE 代訂</span>' : ''}${o.postCutoff ? '<span class="chip extra">結單後補單</span>' : ''}</b><span>${esc(o.phone)}${o.email ? '　' + esc(o.email) : ''}</span>${o.note ? `<span>備註：${esc(o.note)}</span>` : ''}</div>
+      <div><span class="lbl">場次</span>${esc(o.dateLabel)}<br><span style="color:var(--text-2);font-size:14px">${esc(o.pointName)}</span></div>
+      <div><span class="lbl">袋數</span><span class="num">${o.bags} 袋</span><br><span style="color:var(--text-2);font-size:13px">${esc(o.itemsText)}</span></div>
+      <div><span class="lbl">金額</span><span class="num">${money(o.amount)}</span></div>
+      <div class="pay"><span class="lbl">狀態</span><span class="chip ${ORDER_CHIP[o.status] || 'info'}">${esc(o.status)}</span>${o.last5 ? `<code>末五碼 ${esc(o.last5)}</code>` : ''}${o.cancelReason ? `<code>${esc(o.cancelReason)}</code>` : ''}</div>
+      <div class="act acts">${acts.join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+let qTimer;
+$('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(loadOrders, 400); });
+
+async function setStatus(btn, id, status) {
+  let reason = '';
+  if (status === '已取消') {
+    reason = prompt('取消原因（會寫在通知信裡）：', '團主取消');
+    if (reason === null) return;
+  }
+  await busy(btn, async () => {
+    try { await api('admin.setOrderStatus', { id, status, reason }); toast(`已改成「${status}」`); A.dash = null; loadOrders(); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
+
+/* ---------- 代客下單 ---------- */
+async function loadProxy(preset) {
+  try {
+    if (!A.settings) A.settings = await api('admin.getSettings');
+    if (!A.dash) { A.dash = await api('admin.dashboard', A.week ? { week: A.week } : {}); A.week = A.dash.week; }
+  } catch (e) { return toast(e.message, 'err'); }
+  const P = A.proxy;
+  const dates = A.dash.weeks.flatMap(w => [w, addDays(w, 1)]);
+  if (preset) { P.date = preset.date; P.pointId = preset.pointId; }
+  if (!P.date || !dates.includes(P.date)) P.date = dates[0];
+  if (!Object.keys(P.qty).length) A.settings.flavors.filter(f => f.enabled).forEach((f, i) => { P.qty[f.id] = i === 0 ? 1 : 0; });
+  $('#pDays').innerHTML = dates.map(d => `<button class="chipbtn" aria-pressed="${d === P.date}" data-pdate="${d}">${dayLabel(d)}</button>`).join('');
+  $('#pFlv').innerHTML = A.settings.flavors.filter(f => f.enabled).map(f => `
+    <div class="flv"><div><b>${esc(f.name)}</b></div>
+      <div class="stepper">
+        <button class="step" data-pf="${esc(f.id)}" data-d="-1" aria-label="${esc(f.name)}減一袋"><i class="ti ti-minus"></i></button>
+        <div class="qty" id="pq-${esc(f.id)}">0</div>
+        <button class="step" data-pf="${esc(f.id)}" data-d="1" aria-label="${esc(f.name)}加一袋"><i class="ti ti-plus"></i></button>
+      </div></div>`).join('');
+  await loadProxyWeek();
+}
+
+async function loadProxyWeek() {
+  const P = A.proxy;
+  const week = new Date(P.date + 'T00:00:00Z').getUTCDay() === 0 ? addDays(P.date, -1) : P.date;
+  try { P.dash = await api('admin.dashboard', { week }); } catch (e) { return toast(e.message, 'err'); }
+  renderProxy();
+}
+
+function renderProxy() {
+  const P = A.proxy, d = P.dash;
+  const day = d.days.find(x => x.date === P.date);
+  $('#pPts').innerHTML = day.sessions.filter(s => s.enabled).map(s => {
+    const [c, l] = SST[s.status];
+    return `<button class="pt" role="radio" aria-checked="${P.pointId === s.pointId}" data-ppt="${esc(s.pointId)}">
+      <b>${esc(s.pointName)}</b><span>${s.bags} 袋　<span class="chip ${c}" style="font-size:13px;padding:1px 8px">${l}</span></span></button>`;
+  }).join('');
+  Object.keys(P.qty).forEach(k => { const el = document.getElementById('pq-' + k); if (el) el.textContent = P.qty[k]; });
+  const n = Object.values(P.qty).reduce((a, b) => a + b, 0);
+  const prices = A.settings.prices.filter(p => p.from <= d.week).sort((a, b) => a.from < b.from ? 1 : -1);
+  const unit = prices.length ? prices[0].price : 0;
+  const left = d.dailyCapBags - day.used;
+  const closed = d.state === 'closed';
+  const blocked = d.state === 'off' || d.state === 'done';
+  $('#payField').hidden = !closed;
+  $('#postInfo').hidden = !closed;
+  $('#sDay').textContent = dayLabel(P.date);
+  const pt = day.sessions.find(s => s.pointId === P.pointId);
+  $('#sPt').textContent = pt ? pt.pointName : '尚未選擇';
+  $('#sBags').textContent = n + ' 袋';
+  $('#sAmt').textContent = money(n * unit);
+  const over = n > left;
+  $('#capbox').className = 'capbox ' + (over || blocked ? 'bad' : 'ok');
+  $('#capbox').innerHTML = blocked ? `<i class="ti ti-alert-triangle" aria-hidden="true"></i> 這週${d.state === 'off' ? '休團' : '已配送完'}，不能下單`
+    : over ? `<i class="ti ti-alert-triangle" aria-hidden="true"></i> 超過當日上限：只剩 ${left} 袋`
+      : `<i class="ti ti-circle-check" aria-hidden="true"></i> 當日剩 ${left} 袋，送出後剩 ${left - n} 袋`;
+  $('#pSubmit').disabled = over || blocked || !P.pointId || n < 1;
+  $('#pSubmit').textContent = closed ? '建立訂單（直接出貨）' : '建立訂單';
+}
+
+$('#pSubmit').onclick = e => {
+  const P = A.proxy;
+  const items = {}; Object.keys(P.qty).forEach(k => { if (P.qty[k]) items[k] = P.qty[k]; });
+  const payload = { date: P.date, pointId: P.pointId, items, name: $('#cn').value.trim(), phone: $('#cp').value.trim(), email: $('#ce').value.trim(), note: $('#cm').value.trim(), payStatus: P.pay };
+  if (!payload.name) { toast('請填寫姓名', 'err'); $('#cn').focus(); return; }
+  busy(e.currentTarget, async () => {
+    try {
+      const o = await api('admin.createOrder', payload);
+      toast(`已建立 ${o.id}（${o.name}，${o.bags} 袋）`);
+      ['#cn', '#cp', '#ce', '#cm'].forEach(s => { $(s).value = ''; });
+      P.qty = {}; A.dash = null;
+      loadProxy();
+    } catch (err) { toast(err.message, 'err'); }
+  });
+};
+
+/* ---------- 許願池 ---------- */
+async function loadWishes() {
+  let list;
+  try { list = await api('admin.listWishes'); } catch (e) { return fail('#wlist', e); }
+  A.wishes = list;
+  $('#wlist').innerHTML = list.length ? list.map(w => `
+    <article class="wish" style="${w.hidden ? 'opacity:.55' : ''}">
+      <div class="ico"><i class="ti ti-message-circle" aria-hidden="true"></i></div>
+      <div>
+        <h3>${esc(w.name || '（未留名）')} <small style="font-weight:400;color:var(--text-2);font-size:14px">顧客看到：${esc(w.masked)}</small></h3>
+        <p style="color:var(--text);font-size:17px">${esc(w.message)}</p>
+        ${w.reply ? `<p style="margin-top:8px;background:var(--sun-soft);border-radius:10px;padding:8px 10px;color:var(--text)"><b>你的回覆：</b>${esc(w.reply)}</p>` : ''}
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" data-wreply="${esc(w.id)}"><i class="ti ti-message-reply" aria-hidden="true"></i>${w.reply ? '修改回覆' : '回覆'}</button>
+          <button class="btn btn-ghost btn-sm" data-whide="${esc(w.id)}"><i class="ti ${w.hidden ? 'ti-eye' : 'ti-eye-off'}" aria-hidden="true"></i>${w.hidden ? '恢復顯示' : '隱藏'}</button>
+          ${w.hidden ? '<span class="chip no">已隱藏</span>' : ''}
+        </div>
+      </div>
+      <time>${esc(dayLabel(new Date(new Date(w.createdAt).getTime() + 8 * 3600e3).toISOString().slice(0, 10)))}</time>
+    </article>`).join('') : '<div class="empty">還沒有留言</div>';
+  const noReply = list.filter(w => !w.reply && !w.hidden).length;
+  $('#wrank').innerHTML = `<div class="r"><b>全部留言</b><span>${list.length} 則</span></div>
+    <div class="r"><b>待回覆</b><span style="color:var(--brick);font-weight:700">${noReply} 則</span></div>
+    <div class="r"><b>已隱藏</b><span>${list.filter(w => w.hidden).length} 則</span></div>`;
+}
+
+/* ---------- 月曆 ---------- */
+async function loadCal() {
+  if (!A.calMonth) A.calMonth = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 7);
+  let c;
+  try { c = await api('admin.calendar', { month: A.calMonth }); } catch (e) { return fail('#calgrid', e); }
+  A.cal = c;
+  const [y, m] = c.month.split('-').map(Number);
+  $('#mtitle').textContent = `${y} 年 ${m} 月`;
+  $('#mkpi').innerHTML = `
+    <div class="kpi"><div class="k">本月袋數</div><div class="v">${c.summary.bags} <small>袋</small></div></div>
+    <div class="kpi"><div class="k">成團場次</div><div class="v">${c.summary.formed} <small>場</small></div></div>
+    <div class="kpi"><div class="k">休團週數</div><div class="v">${c.summary.offWeeks} <small>週</small></div></div>`;
+  const rows = [`<div class="wk head"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div><div>本週訂購</div></div>`];
+  c.weeks.forEach(w => {
+    let cells = '';
+    for (let i = 0; i < 5; i++) {
+      const d = addDays(w.monday, i);
+      const cut = d === w.cutoffDate && (w.state === 'open' || w.state === 'upcoming') ? `<div class="cut"><i class="ti ti-alarm" aria-hidden="true"></i>結單</div>` : '';
+      cells += `<div class="cell wd ${d.slice(0, 7) !== c.month ? 'out' : ''} ${d === c.today ? 'today' : ''}"><span class="d">${+d.slice(8)}</span>${cut}</div>`;
+    }
+    const we = day => {
+      let body;
+      if (w.state === 'off') body = `<div class="tot">休團</div><div class="sub">${esc(w.reason)}</div>`;
+      else if (w.state === 'upcoming' && !day.bags) body = `<div class="sub" style="margin-top:6px">尚未開放</div>`;
+      else body = `<div class="tot">${day.bags} <small>袋</small></div><div class="sub">成團 ${day.formed} 點${w.state === 'open' ? '，募集中' : ''}</div>`;
+      return `<div class="cell we ${day.date.slice(0, 7) !== c.month ? 'out' : ''} ${day.date === c.today ? 'today' : ''}"><span class="d">${+day.date.slice(8)}</span>${body}</div>`;
+    };
+    const label = { open: '開放中', closed: '已結單', upcoming: '照常開放', off: '已休團' }[w.state];
+    const act = w.state === 'done' ? `<span class="chip ok" style="align-self:flex-start">已完成</span>`
+      : `<label style="display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer">
+          <span class="switch"><input type="checkbox" data-wk="${w.week}" ${w.state !== 'off' ? 'checked' : ''} aria-label="${dayLabel(w.week)} 週末開放訂購"><span></span></span>${label}</label>`;
+    rows.push(`<div class="wk ${w.state}"><div class="wlabel">${dayLabel(w.week)}、${dayLabel(addDays(w.week, 1))}</div>${cells}${we(w.days[0])}${we(w.days[1])}<div class="wact">${act}</div></div>`);
+  });
+  $('#calgrid').innerHTML = rows.join('');
+}
+
+let pendingWeek = null;
+document.addEventListener('change', async e => {
+  const sw = e.target.closest('[data-wk]');
+  if (!sw) return;
+  const week = sw.dataset.wk;
+  if (!sw.checked) {
+    sw.checked = true;
+    pendingWeek = week;
+    $('#offTitle').textContent = `關閉 ${dayLabel(week)}、${dayLabel(addDays(week, 1))} 的訂購`;
+    const w = A.cal.weeks.find(x => x.week === week);
+    const bags = w ? w.days[0].bags + w.days[1].bags : 0;
+    $('#offDesc').innerHTML = bags ? `這週已有 <b>${bags} 袋</b>訂單。關閉後全部取消，並寄信通知顧客（沒 Email 的會列給你）。` : '這週還沒有訂單。關閉後顧客看不到這週的場次。';
+    $('#offReason').value = '';
+    $('#offdlg').showModal();
+  } else {
+    try { await api('admin.setWeekOpen', { week, open: true }); toast(`${dayLabel(week)} 週末已恢復開放`); loadCal(); }
+    catch (err) { sw.checked = false; toast(err.message, 'err'); }
+  }
+});
+$('#offdlg').addEventListener('close', async () => {
+  if ($('#offdlg').returnValue !== 'ok' || !pendingWeek) return;
+  const week = pendingWeek; pendingWeek = null;
+  try {
+    const r = await api('admin.setWeekOpen', { week, open: false, reason: $('#offReason').value.trim() || '休假', addNotice: $('#offNotice').checked });
+    toast(`已關閉 ${dayLabel(week)} 週末${r.cancelled ? `，取消 ${r.cancelled} 筆訂單並寄信` : ''}`);
+    A.dash = null; loadCal();
+  } catch (err) { toast(err.message, 'err'); }
+});
+
+/* ---------- 公告 ---------- */
+async function loadNotices() {
+  let list;
+  try { list = await api('admin.listNotices'); } catch (e) { return fail('#nlist', e); }
+  A.notices = list;
+  const label = { live: ['ok', '顯示中'], scheduled: ['wait', '排程中'], expired: ['no', '已過期'], disabled: ['no', '已停用'] };
+  $('#nlist').innerHTML = list.length ? list.map(n => {
+    const [c, l] = label[n.state];
+    const range = n.start || n.end ? `${n.start || '即日'} 起${n.end ? ' 至 ' + n.end : ''}` : '不限期間';
+    return `<article class="nitem ${n.enabled ? '' : 'offn'}">
+      <label class="switch"><input type="checkbox" data-nid="${esc(n.id)}" ${n.enabled ? 'checked' : ''} aria-label="啟用這則公告"><span></span></label>
+      <div><p>${esc(n.text)}</p><small>${esc(range)}　</small><span class="chip ${c}" style="font-size:13px;padding:1px 8px">${l}</span></div>
+      <button class="btn btn-ghost btn-sm ndel" data-ndel="${esc(n.id)}"><i class="ti ti-trash" aria-hidden="true"></i>刪除</button>
+    </article>`;
+  }).join('') : '<div class="empty">目前沒有公告，顧客首頁不會顯示跑馬燈</div>';
+}
+document.addEventListener('change', async e => {
+  const t = e.target.closest('[data-nid]');
+  if (!t) return;
+  const n = A.notices.find(x => x.id === t.dataset.nid);
+  try { await api('admin.saveNotice', { id: n.id, text: n.text, start: n.start, end: n.end, enabled: t.checked }); loadNotices(); }
+  catch (err) { t.checked = !t.checked; toast(err.message, 'err'); }
+});
+$('#nt').addEventListener('input', e => { $('#ntc').textContent = `${e.target.value.length} / 40`; });
+$('#addN').onclick = e => {
+  const text = $('#nt').value.trim();
+  if (!text) { toast('先輸入公告內容', 'err'); $('#nt').focus(); return; }
+  busy(e.currentTarget, async () => {
+    try {
+      await api('admin.saveNotice', { text, start: $('#ns').value, end: $('#ne').value, enabled: true });
+      $('#nt').value = ''; $('#ns').value = ''; $('#ne').value = ''; $('#ntc').textContent = '0 / 40';
+      toast('公告已新增'); loadNotices();
+    } catch (err) { toast(err.message, 'err'); }
+  });
+};
+
+/* ---------- 設定 ---------- */
+const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+async function loadSettings() {
+  try { A.settings = await api('admin.getSettings'); A.mail = await api('admin.mailStatus'); } catch (e) { return fail('#sBody', e); }
+  renderSettings();
+}
+
+function renderSettings() {
+  const s = A.settings, v = s.settings;
+  const current = s.prices.find(p => p.state === 'current');
+  const sats = Array.from({ length: 12 }, (_, i) => addDays(s.openWeeks[0], i * 7));
+  const opt = (sel, list) => list.map(([val, txt]) => `<option value="${val}" ${String(sel) === String(val) ? 'selected' : ''}>${txt}</option>`).join('');
+  $('#sBody').innerHTML = `
+  <section class="panel spanel" id="s-price">
+    <div class="panel-head"><div><h2>價格</h2><p>調價要指定從哪一週開始；已成立的訂單維持下單時的價格</p></div></div>
+    <div class="price-now"><span>目前單價</span><b>${current ? current.price : '-'}</b><span>元 / 袋</span></div>
+    <div class="plist">${s.prices.map(p => {
+      const [c, l] = { current: ['ok', '目前使用'], scheduled: ['wait', '排程中'], old: ['no', '已被取代'] }[p.state];
+      return `<div class="r"><b>${p.price} 元</b><span>${dayLabel(p.from)} 那週起　<span class="chip ${c}" style="font-size:13px;padding:1px 8px">${l}</span></span>
+        ${p.state === 'scheduled' ? `<button class="btn btn-ghost btn-sm" data-pdel="${p.from}">取消排程</button>` : '<span></span>'}</div>`;
+    }).join('')}</div>
+    <div class="addprice">
+      <div class="field"><label for="newPrice">新單價（元 / 袋）</label><input id="newPrice" type="number" inputmode="numeric" min="1" step="10" placeholder="220" data-nodirty></div>
+      <div class="field"><label for="newFrom">從哪一週開始</label><select id="newFrom" data-nodirty>${sats.map(d => `<option value="${d}" ${d === sats[2] ? 'selected' : ''}>${dayLabel(d)} 那週${s.openWeeks.includes(d) ? '　已開放' : ''}</option>`).join('')}</select></div>
+      <button class="btn btn-navy" id="addPrice"><i class="ti ti-calendar-plus" aria-hidden="true"></i>排定調價</button>
+    </div>
+    <div class="warn" id="priceWarn" hidden><i class="ti ti-alert-triangle" aria-hidden="true"></i> 這週已經開放，已下的訂單維持舊價，新下的才用新價。建議從還沒開放的週次開始。</div>
+  </section>
+
+  <section class="panel spanel" id="s-flavor">
+    <div class="panel-head"><div><h2>口味</h2><p>下架的口味顧客看不到，已訂的不受影響</p></div>
+      <button class="btn btn-ghost btn-sm" id="addFlavor"><i class="ti ti-plus" aria-hidden="true"></i>新增口味</button></div>
+    <div id="flist">${s.flavors.map((f, i) => `
+      <div class="frow" data-flavor="${esc(f.id)}"><div class="field"><label for="fl${i}">口味名稱</label><input id="fl${i}" class="fname" maxlength="20" value="${esc(f.name)}"></div>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;padding-bottom:10px">
+          <span class="switch"><input type="checkbox" class="fon" ${f.enabled ? 'checked' : ''} aria-label="${esc(f.name)} 上架"><span></span></span>上架</label></div>`).join('')}</div>
+  </section>
+
+  <section class="panel spanel" id="s-point">
+    <div class="panel-head"><div><h2>取貨點</h2><p>停用後顧客看不到這個點，已訂的照常出貨</p></div>
+      <button class="btn btn-ghost btn-sm" id="addPoint"><i class="ti ti-plus" aria-hidden="true"></i>新增取貨點</button></div>
+    <div id="ptlist">${s.points.map(pointRow).join('')}</div>
+    <div class="field" style="margin-top:14px"><label for="pickNote">取貨說明 <small>顯示在訂單與成團通知信</small></label>
+      <textarea id="pickNote" data-key="pickupNote" maxlength="100">${esc(v.pickupNote)}</textarea></div>
+  </section>
+
+  <section class="panel spanel" id="s-rule">
+    <div class="panel-head"><div><h2>成團規則</h2><p>變更會套用到還沒結單的週次，已結單的週次不受影響</p></div></div>
+    <div class="rulegrid">
+      <div class="field"><label for="rNeed">成團門檻（袋 / 場次）</label><input id="rNeed" data-key="bagsToForm" type="number" min="1" value="${v.bagsToForm}"><span class="calc" id="cNeed"></span></div>
+      <div class="field"><label for="rCap">每日上限（袋）</label><input id="rCap" data-key="dailyCapBags" type="number" min="1" value="${v.dailyCapBags}"><span class="calc" id="cCap"></span></div>
+      <div class="field"><label for="rPer">每袋顆數</label><input id="rPer" data-key="piecesPerBag" type="number" min="1" value="${v.piecesPerBag}"></div>
+      <div class="field"><label>結單時間</label><div class="selpair">
+        <select data-key="cutoffWeekday" aria-label="結單星期">${opt(v.cutoffWeekday, [2, 3, 4, 5].map(d => [d, WEEKDAYS[d]]))}</select>
+        <input data-key="cutoffTime" type="time" value="${esc(v.cutoffTime)}" aria-label="結單時間"></div></div>
+      <div class="field"><label>付款期限</label><div class="selpair">
+        <select data-key="payWeekday" aria-label="付款期限星期">${opt(v.payWeekday, [4, 5, 6].map(d => [d, WEEKDAYS[d]]))}</select>
+        <input data-key="payTime" type="time" value="${esc(v.payTime)}" aria-label="付款期限時間"></div></div>
+      <div class="field"><label for="rWeeks">開放預訂週數</label><select id="rWeeks" data-key="openWeeks">${opt(v.openWeeks, [1, 2, 3, 4].map(n => [n, n + ' 週']))}</select></div>
+    </div>
+  </section>
+
+  <section class="panel spanel" id="s-bank">
+    <div class="panel-head"><div><h2>轉帳帳號</h2><p>顯示在成團通知信與「我的訂單」</p></div></div>
+    <div class="fields">
+      <div class="field"><label for="bName">銀行</label><input id="bName" data-key="bankName" value="${esc(v.bankName)}"></div>
+      <div class="field"><label for="bCode">銀行代碼</label><input id="bCode" data-key="bankCode" inputmode="numeric" maxlength="3" value="${esc(v.bankCode)}"></div>
+      <div class="field"><label for="bAcct">帳號</label><input id="bAcct" data-key="bankAccount" inputmode="numeric" value="${esc(v.bankAccount)}"></div>
+      <div class="field"><label for="bHolder">戶名</label><input id="bHolder" data-key="bankHolder" value="${esc(v.bankHolder)}"></div>
+      <div class="field full"><label for="siteUrl">顧客網站網址 <small>寫在通知信裡</small></label><input id="siteUrl" data-key="siteUrl" placeholder="https://你的帳號.github.io/..." value="${esc(v.siteUrl)}"></div>
+    </div>
+    <div class="bankpre" id="bankPre"></div>
+  </section>
+
+  <section class="panel spanel" id="s-mail">
+    <div class="panel-head"><div><h2>寄信與帳號</h2><p>一般 Gmail 每天約可寄給 100 位收件者，超過的隔天自動補寄</p></div></div>
+    <div class="row" style="display:flex;justify-content:space-between;padding:6px 0"><span>今天剩餘額度</span><b>${A.mail.remainingQuota} 封</b></div>
+    <div class="row" style="display:flex;justify-content:space-between;padding:6px 0"><span>排隊等寄</span><b>${A.mail.pending} 封</b></div>
+    <div class="row" style="display:flex;justify-content:space-between;padding:6px 0"><span>寄送失敗</span><b>${A.mail.failed} 封</b></div>
+    <div class="field" style="margin-top:10px"><label>管理者 Gmail</label><input value="${esc(s.adminEmail)}" disabled data-nodirty></div>
+    <p class="hint2" style="margin:8px 0 0">為了安全，管理者帳號只能在 Google 試算表的 Settings 分頁修改。</p>
+  </section>`;
+  calcRules();
+  A.snap = snap();
+  $('#savebar').hidden = true;
+}
+
+function pointRow(p, i) {
+  return `<div class="prow" data-point="${esc(p.id || '')}">
+    <div class="field"><label>名稱</label><input class="pname" maxlength="30" value="${esc(p.name || '')}"></div>
+    <div class="field"><label>地址</label><input class="paddr" value="${esc(p.address || '')}"></div>
+    <div class="field"><label>取貨時間</label><div class="timepair">
+      <input type="time" class="pst" value="${esc(p.pickupStart || '07:30')}" aria-label="開始"><span>至</span><input type="time" class="pen" value="${esc(p.pickupEnd || '08:30')}" aria-label="結束"></div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;padding-bottom:10px">
+      <span class="switch"><input type="checkbox" class="pon" ${p.enabled !== false ? 'checked' : ''} aria-label="啟用"><span></span></span>啟用</label>
+  </div>`;
+}
+
+function calcRules() {
+  const per = +$('#rPer').value || 0;
+  $('#cNeed').textContent = `= ${(+$('#rNeed').value || 0) * per} 顆`;
+  $('#cCap').textContent = `= ${(+$('#rCap').value || 0) * per} 顆`;
+  const acct = $('#bAcct').value.replace(/\D/g, '');
+  $('#bankPre').innerHTML = `顧客看到：<br>${esc($('#bName').value)} (${esc($('#bCode').value)})<br><strong>${esc(acct.replace(/(\d{4})(?=\d)/g, '$1 '))}</strong><br>戶名　${esc($('#bHolder').value)}`;
+}
+const snap = () => $$('#sBody input:not([data-nodirty]), #sBody select:not([data-nodirty]), #sBody textarea').map(x => x.type === 'checkbox' ? x.checked : x.value).join('|');
+function markDirty() { $('#savebar').hidden = snap() === A.snap; }
+$('#sBody').addEventListener('input', e => {
+  if (e.target.id === 'newFrom') { $('#priceWarn').hidden = !A.settings.openWeeks.includes(e.target.value); return; }
+  if (e.target.hasAttribute('data-nodirty')) return;
+  calcRules(); markDirty();
+});
+$('#sBody').addEventListener('change', e => {
+  if (e.target.id === 'newFrom') { $('#priceWarn').hidden = !A.settings.openWeeks.includes(e.target.value); return; }
+  if (e.target.classList.contains('pon') && !e.target.checked) toast('停用後顧客看不到這個點；已下的訂單照常出貨');
+  markDirty();
+});
+$('#sReset').onclick = () => renderSettings();
+$('#sSave').onclick = e => {
+  const settings = {};
+  $$('#sBody [data-key]').forEach(el => { settings[el.dataset.key] = el.value.trim(); });
+  const flavors = $$('#flist .frow').map((r, i) => ({ id: r.dataset.flavor || '', name: r.querySelector('.fname').value.trim(), enabled: r.querySelector('.fon').checked, sort: i + 1 }));
+  const points = $$('#ptlist .prow').map((r, i) => ({ id: r.dataset.point || '', name: r.querySelector('.pname').value.trim(), address: r.querySelector('.paddr').value.trim(),
+    pickupStart: r.querySelector('.pst').value, pickupEnd: r.querySelector('.pen').value, enabled: r.querySelector('.pon').checked, sort: i + 1 }));
+  busy(e.currentTarget, async () => {
+    try { A.settings = await api('admin.saveSettings', { settings, flavors, points }); A.dash = null; renderSettings(); toast('設定已儲存'); }
+    catch (err) { toast(err.message, 'err'); }
+  });
+};
+
+/* ---------- 共用點擊 ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.go) return go(d.go);
+  if (d.dweek) { A.week = d.dweek; return loadDash(); }
+  if (d.oweek) { A.week = d.oweek; A.dash = null; return loadOrders(); }
+  if (d.ofilter !== undefined) { A.ofilter = d.ofilter; $$('[data-ofilter]').forEach(x => x.setAttribute('aria-pressed', x === b)); return loadOrders(); }
+  if (d.st) { const [id, st] = d.st.split('|'); return setStatus(b, id, st); }
+  if (d.addto) { const [date, pointId] = d.addto.split('|'); A.proxy.qty = {}; go('proxy'); return loadProxy({ date, pointId }); }
+  if (d.pdate) { A.proxy.date = d.pdate; A.proxy.pointId = null; $$('[data-pdate]').forEach(x => x.setAttribute('aria-pressed', x === b)); return loadProxyWeek(); }
+  if (d.ppt) { A.proxy.pointId = d.ppt; return renderProxy(); }
+  if (d.pf) {
+    const P = A.proxy, nx = Math.max(0, Math.min(99, P.qty[d.pf] + (+d.d)));
+    if (Object.values(P.qty).reduce((a, n) => a + n, 0) - P.qty[d.pf] + nx < 1) return toast('每筆最少 1 袋');
+    P.qty[d.pf] = nx; return renderProxy();
+  }
+  if (d.paystat) { A.proxy.pay = d.paystat; $$('[data-paystat]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+  if (d.wreply) {
+    const w = A.wishes.find(x => x.id === d.wreply);
+    const v = prompt(`回覆 ${w.name || '這則留言'}：`, w.reply || '');
+    if (v === null) return;
+    try { await api('admin.updateWish', { id: w.id, reply: v }); toast(v.trim() ? '回覆已送出' : '回覆已清除'); loadWishes(); } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  if (d.whide) {
+    const w = A.wishes.find(x => x.id === d.whide);
+    try { await api('admin.updateWish', { id: w.id, hidden: !w.hidden }); toast(w.hidden ? '已恢復顯示' : '已隱藏'); loadWishes(); } catch (err) { toast(err.message, 'err'); }
+    return;
+  }
+  if (d.month) { const [y, m] = A.calMonth.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1 + (+d.month), 1)); A.calMonth = t.toISOString().slice(0, 7); return loadCal(); }
+  if (d.ndel) { if (!confirm('刪除這則公告？')) return; try { await api('admin.deleteNotice', { id: d.ndel }); toast('公告已刪除'); loadNotices(); } catch (err) { toast(err.message, 'err'); } return; }
+  if (d.pdel) { if (!confirm('取消這次調價排程？')) return; try { await api('admin.deletePrice', { from: d.pdel }); toast('已取消調價排程'); loadSettings(); } catch (err) { toast(err.message, 'err'); } return; }
+  if (b.id === 'addPrice') {
+    const price = +$('#newPrice').value, from = $('#newFrom').value;
+    if (!price) { toast('先輸入新單價', 'err'); $('#newPrice').focus(); return; }
+    if (!confirm(`確定從 ${dayLabel(from)} 那週起，每袋 ${price} 元？`)) return;
+    return busy(b, async () => {
+      try { const r = await api('admin.savePrice', { from, price }); toast(r.warning || `已排定：${dayLabel(from)} 那週起每袋 ${price} 元`); loadSettings(); }
+      catch (err) { toast(err.message, 'err'); }
+    });
+  }
+  if (b.id === 'addFlavor') { $('#flist').insertAdjacentHTML('beforeend', `<div class="frow" data-flavor=""><div class="field"><label>口味名稱</label><input class="fname" maxlength="20" placeholder="酸白菜豬肉"></div><label style="display:flex;gap:8px;align-items:center;font-weight:700;padding-bottom:10px"><span class="switch"><input type="checkbox" class="fon" checked aria-label="上架"><span></span></span>上架</label></div>`); markDirty(); return; }
+  if (b.id === 'addPoint') { $('#ptlist').insertAdjacentHTML('beforeend', pointRow({ enabled: true })); markDirty(); return; }
+});
+
+window.addEventListener('beforeunload', e => { if (!$('#savebar').hidden) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- 啟動 ---------- */
+Auth.init();
+if (!Auth.ok()) gate();
+window.addEventListener('gsi-ready', () => { if (!Auth.ok()) gate(); });
+</script>
+</body>
+</html>
