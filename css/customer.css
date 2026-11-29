@@ -74,9 +74,24 @@ button{font:inherit;cursor:pointer}
   padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;
   box-shadow:0 6px 0 var(--sun-deep);
 }
-.countdown i{font-size:34px;grid-row:span 2}
-.countdown .label{font-size:15px;font-weight:500}
-.countdown .time{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.countdown{display:block}
+.cd-now{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center}
+.cd-now i{font-size:34px;grid-row:span 2}
+.cd-now .label{font-size:15px;font-weight:500}
+.cd-now .time{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+
+/* 訂購流程：4 步，用線串起來；目前這步是深藍實心 */
+.flow{list-style:none;margin:14px 0 0;padding:14px 0 0;border-top:2px dashed rgba(42,32,3,.25);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;position:relative}
+.flow li{display:flex;flex-direction:column;align-items:center;line-height:1.3;position:relative}
+.flow li + li::before{content:"";position:absolute;top:20px;right:calc(50% + 22px);width:calc(100% - 40px);height:2px;background:rgba(42,32,3,.3)}
+.flow .dot{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid #2a2003;background:var(--sun);margin-bottom:6px}
+.flow .dot i{font-size:21px}
+.flow li.on .dot{background:var(--navy);border-color:var(--navy);color:var(--sun)}
+.flow b{font-size:17px;font-weight:900}
+.flow span{font-size:14px;font-weight:700;white-space:nowrap}
+.flow small{font-size:13px;color:#5a4a12;white-space:nowrap}
+.flow em{font-style:normal}
+@media (max-width:360px){.flow span{white-space:normal;font-size:13px}.flow em{display:block}.flow small{font-size:12px}}
 
 /* day switch */
 .section{padding:28px 16px 0}

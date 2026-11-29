@@ -9,8 +9,8 @@ if(inLine&&u.searchParams.get('openExternalBrowser')!=='1'){u.searchParams.set('
 else if(!inLine&&u.searchParams.has('openExternalBrowser')){u.searchParams.delete('openExternalBrowser');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}})();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>大溪水餃團</title>
-<meta name="description" content="大溪冷凍水餃團購，每週六日配送，同一個取貨點湊滿 7 袋就成團">
+<title>冷凍水餃團購2.0</title>
+<meta name="description" content="冷凍水餃團購2.0：大溪冷凍水餃團購，每週六日配送，同一個取貨點湊滿 7 袋就成團">
 <meta name="theme-color" content="#16284d">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,7 +70,7 @@ dialog::backdrop{background:rgba(10,18,38,.55)}
   <div class="marq" id="marq" role="marquee" hidden></div>
   <header class="hero">
     <div class="topbar">
-      <div class="brand"><i class="ti ti-salad" aria-hidden="true"></i>大溪水餃團</div>
+      <div class="brand"><i class="ti ti-salad" aria-hidden="true"></i>冷凍水餃團購2.0</div>
       <button class="who out" id="whoBtn">登入</button>
     </div>
     <h1>湊滿 <em id="needBags">7 袋</em><br>就成團</h1>
@@ -78,10 +78,13 @@ dialog::backdrop{background:rgba(10,18,38,.55)}
     <a class="adminlink" id="adminLink" href="admin.html" hidden><i class="ti ti-settings" aria-hidden="true"></i>團主後台</a>
   </header>
 
-  <div class="countdown" id="countdown" role="timer" aria-live="off">
-    <i class="ti ti-alarm" aria-hidden="true"></i>
-    <div class="label" id="cdLabel">載入中</div>
-    <div class="time" id="cd">-- 天 -- 時 -- 分</div>
+  <div class="countdown" id="countdown">
+    <div class="cd-now" role="timer" aria-live="off">
+      <i class="ti ti-alarm" aria-hidden="true"></i>
+      <div class="label" id="cdLabel">載入中</div>
+      <div class="time" id="cd">-- 天 -- 時 -- 分</div>
+    </div>
+    <ol class="flow" id="flow" aria-label="訂購流程"></ol>
   </div>
 
   <div class="section" id="homeMain">
@@ -306,7 +309,8 @@ function renderHome() {
   }
   cd.hidden = false;
   $('.hero').style.paddingBottom = '';
-  $('#cdLabel').textContent = `結單倒數　${w.cutoffLabel}`;
+  $('#cdLabel').textContent = '距離結單還有';
+  renderFlow(w);
   tick();
 
   S.day = Math.min(S.day, w.days.length - 1);
@@ -348,6 +352,24 @@ function ticket(p, d, w) {
   </article>`;
 }
 
+/** 訂購流程：下單 → 結單 → 付款 → 取貨，日期跟著目前選的週次 */
+function renderFlow(w) {
+  const [cDay, cTime] = w.cutoffLabel.split(' ');
+  const [pDay, pTime] = (w.payDeadlineLabel || '').split(' ');
+  const starts = S.cat.points.map(p => p.pickup.split('-')[0]).filter(Boolean).sort();
+  const d1 = ymdParts(w.week), d2 = ymdParts(addDays(w.week, 1));
+  const short = l => l.replace(/（(.)）/, ' 週$1');
+  const pickDays = d1.m === d2.m ? `${d1.m}/${d1.d}、${d2.d}` : `${d1.m}/${d1.d}、${d2.m}/${d2.d}`;
+  const steps = [
+    ['ti-shopping-bag', '下單', '現在起', '隨時可訂', true],
+    ['ti-lock', '結單', short(cDay), cTime + ' 截止'],
+    ['ti-cash', '付款', pDay ? short(pDay) : '成團後', pTime ? pTime + ' 前' : '收到通知信'],
+    ['ti-map-pin', '取貨', pickDays, starts.length ? starts[0] + ' 起' : '週六日']
+  ];
+  $('#flow').innerHTML = steps.map(([ico, name, when, note, on]) =>
+    `<li class="${on ? 'on' : ''}"${on ? ' aria-current="step"' : ''}><span class="dot"><i class="ti ${ico}" aria-hidden="true"></i></span><b>${name}</b><span>${esc(when).replace(/ (週.)$/, ' <em>$1</em>')}</span><small>${esc(note)}</small></li>`).join('');
+}
+
 function tick() {
   const w = S.cat && S.cat.weeks[S.wk];
   if (!w || w.state === 'off') return;
@@ -373,7 +395,7 @@ async function share(date, pointId) {
   const bags = d ? ((d.sessions.find(s => s.pointId === pointId) || {}).bags || 0) : 0;
   const need = S.cat.rules.bagsToForm;
   const url = `${location.origin}${location.pathname}?d=${date}&p=${pointId}`;
-  const text = `我在大溪水餃團訂 ${dayLabel(date)} ${p ? p.name : ''} 取貨，` +
+  const text = `我在冷凍水餃團購2.0訂 ${dayLabel(date)} ${p ? p.name : ''} 取貨，` +
     (bags >= need ? '已經成團了，一起訂！' : `還差 ${need - bags} 袋就成團，一起來訂！`) + `\n${url}`;
   if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
     location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
