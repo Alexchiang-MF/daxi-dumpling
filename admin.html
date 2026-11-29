@@ -105,6 +105,8 @@ else if(!inLine&&u.searchParams.has('openExternalBrowser')){u.searchParams.delet
     <button class="chipbtn" aria-pressed="false" data-ofilter="待核對">待核對</button>
     <button class="chipbtn" aria-pressed="false" data-ofilter="待付款">待付款</button>
     <button class="chipbtn" aria-pressed="false" data-ofilter="預訂中">預訂中</button>
+    <button class="chipbtn" aria-pressed="false" data-ofilter="overdue">逾期未付</button>
+    <button class="chipbtn" aria-pressed="false" data-ofilter="refund">待退款（全部週次）</button>
     <button class="chipbtn" aria-pressed="false" data-ofilter="line">LINE 代訂</button>
     <div class="search-wrap"><i class="ti ti-search" aria-hidden="true"></i><input class="search" id="q" placeholder="搜尋姓名、手機、Email" aria-label="搜尋"></div>
   </div>
@@ -298,9 +300,11 @@ async function loadDash() {
       : d.state === 'upcoming'
         ? `<div class="banner open"><i class="ti ti-calendar" aria-hidden="true"></i><div>這週還沒開放給顧客（${esc(d.cutoffLabel)} 結單）。</div></div>`
         : `<div class="banner closed"><i class="ti ti-lock" aria-hidden="true"></i><div>已過結單（${esc(d.cutoffLabel)}）。你補的訂單直接成立、一定出貨，只受每日 ${d.dailyCapBags} 袋上限限制；付款期限 ${esc(d.payDeadlineLabel)}。</div></div>`;
+  const alerts = (d.counts.overdue ? `<div class="banner closed"><i class="ti ti-clock-exclamation" aria-hidden="true"></i><div style="flex:1">已過付款期限，還有 <b>${d.counts.overdue}</b> 筆沒付款。</div><button class="btn btn-ghost btn-sm" data-jump="overdue">看逾期名單</button></div>` : '')
+    + (d.counts.refund ? `<div class="banner closed"><i class="ti ti-arrow-back-up" aria-hidden="true"></i><div style="flex:1">有 <b>${d.counts.refund}</b> 筆已取消的訂單待退款。</div><button class="btn btn-ghost btn-sm" data-jump="refund">看待退款</button></div>` : '');
   const allBags = d.days.reduce((s, x) => s + x.used, 0);
   const formed = d.days.reduce((s, x) => s + x.sessions.filter(z => z.status === 'formed').length, 0);
-  $('#dashBody').innerHTML = banner + `
+  $('#dashBody').innerHTML = banner + alerts + `
     <div class="kpis">
       <div class="kpi hot"><div class="k"><i class="ti ti-shopping-bag" aria-hidden="true"></i>這週總袋數</div><div class="v">${allBags} <small>/ ${d.dailyCapBags * 2}</small></div></div>
       <div class="kpi"><div class="k"><i class="ti ti-circle-check" aria-hidden="true"></i>已成團場次</div><div class="v">${formed} <small>場</small></div></div>
@@ -361,7 +365,10 @@ async function loadOrders() {
   weekChips('#ordWeeks', A.dash.weeks, A.week, 'oweek');
   const f = A.ofilter;
   const payload = { week: A.week, q: $('#q').value.trim() };
-  if (f === 'line') payload.source = 'line'; else if (f) payload.status = f;
+  if (f === 'line') payload.source = 'line';
+  else if (f === 'overdue') payload.overdue = true;
+  else if (f === 'refund') { payload.refund = '待退款'; delete payload.week; }
+  else if (f) payload.status = f;
   try { A.orders = await api('admin.listOrders', payload); } catch (e) { return fail('#olist', e); }
   renderOrders();
 }
@@ -375,13 +382,18 @@ function renderOrders() {
     if (o.status === '待付款') acts.push(`<button class="btn btn-navy btn-sm" data-st="${o.id}|已收款">已收款</button>`, `<button class="btn btn-ghost btn-sm" data-st="${o.id}|現金">現金</button>`);
     if (o.status === '已收款' || o.status === '現金') acts.push(`<button class="btn btn-ghost btn-sm" data-st="${o.id}|已取貨">已取貨</button>`);
     if (['預訂中', '待付款', '待核對', '已收款', '現金'].includes(o.status)) acts.push(`<button class="btn btn-danger btn-sm" data-st="${o.id}|已取消">取消</button>`);
+    if (o.refund === '待退款') acts.push(`<button class="btn btn-navy btn-sm" data-refund="${o.id}|已退款">已退款</button>`, `<button class="btn btn-ghost btn-sm" data-refund="${o.id}|不需退款">不需退款</button>`);
+    else if (o.refund) acts.push(`<button class="btn btn-ghost btn-sm" data-refund="${o.id}|待退款">改回待退款</button>`);
+    const refundTag = o.refund === '待退款' ? `<span class="chip no">待退款</span>`
+      : o.refund === '已退款' ? `<span class="chip ok">已退款 ${esc(o.refundedLabel)}</span>`
+      : o.refund ? `<span class="chip info">${esc(o.refund)}</span>` : '';
     return `<div class="orow">
       <span class="num">${esc(o.id)}</span>
       <div class="who"><b>${esc(o.name)} ${o.source === 'line' ? '<span class="chip line">LINE 代訂</span>' : ''}${o.postCutoff ? '<span class="chip extra">結單後補單</span>' : ''}</b><span>${esc(o.phone)}${o.email ? '　' + esc(o.email) : ''}</span>${o.note ? `<span>備註：${esc(o.note)}</span>` : ''}</div>
       <div><span class="lbl">場次</span>${esc(o.dateLabel)}<br><span style="color:var(--text-2);font-size:14px">${esc(o.pointName)}</span></div>
       <div><span class="lbl">袋數</span><span class="num">${o.bags} 袋</span><br><span style="color:var(--text-2);font-size:13px">${esc(o.itemsText)}</span></div>
       <div><span class="lbl">金額</span><span class="num">${money(o.amount)}</span></div>
-      <div class="pay"><span class="lbl">狀態</span><span class="chip ${ORDER_CHIP[o.status] || 'info'}">${esc(o.status)}</span>${o.last5 ? `<code>末五碼 ${esc(o.last5)}</code>` : ''}${o.cancelReason ? `<code>${esc(o.cancelReason)}</code>` : ''}</div>
+      <div class="pay"><span class="lbl">狀態</span><span class="chip ${ORDER_CHIP[o.status] || 'info'}">${esc(o.status)}</span>${o.overdue ? '<span class="chip no">逾期未付</span>' : ''}${refundTag}${o.last5 ? `<code>末五碼 ${esc(o.last5)}</code>` : ''}${o.cancelReason ? `<code>${esc(o.cancelReason)}</code>` : ''}</div>
       <div class="act acts">${acts.join('')}</div>
     </div>`;
   }).join('');
@@ -389,6 +401,15 @@ function renderOrders() {
 
 let qTimer;
 $('#q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(loadOrders, 400); });
+
+async function setRefund(btn, id, refund) {
+  const o = A.orders.find(x => x.id === id);
+  if (refund === '已退款' && !confirm(`確認已退 ${money(o.amount)} 給 ${o.name}？${o.email ? '會寄退款完成通知信。' : ''}`)) return;
+  await busy(btn, async () => {
+    try { await api('admin.setRefund', { id, refund }); toast(`已標記「${refund}」`); A.dash = null; loadOrders(); }
+    catch (e) { toast(e.message, 'err'); }
+  });
+}
 
 async function setStatus(btn, id, status) {
   let reason = '';
@@ -663,6 +684,7 @@ function renderSettings() {
       <div class="field"><label>付款期限</label><div class="selpair">
         <select data-key="payWeekday" aria-label="付款期限星期">${opt(v.payWeekday, [4, 5, 6].map(d => [d, WEEKDAYS[d]]))}</select>
         <input data-key="payTime" type="time" value="${esc(v.payTime)}" aria-label="付款期限時間"></div></div>
+      <div class="field"><label for="rRemind">付款提醒時間 <small>付款期限當天，自動寄信給還沒付款的顧客</small></label><input id="rRemind" data-key="remindTime" type="time" value="${esc(v.remindTime || '12:00')}"></div>
       <div class="field"><label for="rWeeks">開放預訂週數</label><select id="rWeeks" data-key="openWeeks">${opt(v.openWeeks, [1, 2, 3, 4].map(n => [n, n + ' 週']))}</select></div>
     </div>
   </section>
@@ -745,6 +767,8 @@ document.addEventListener('click', async e => {
   if (d.dweek) { A.week = d.dweek; return loadDash(); }
   if (d.oweek) { A.week = d.oweek; A.dash = null; return loadOrders(); }
   if (d.ofilter !== undefined) { A.ofilter = d.ofilter; $$('[data-ofilter]').forEach(x => x.setAttribute('aria-pressed', x === b)); return loadOrders(); }
+  if (d.refund) { const [id, r] = d.refund.split('|'); return setRefund(b, id, r); }
+  if (d.jump) { A.ofilter = d.jump; $$('[data-ofilter]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ofilter === d.jump)); return go('orders'); }
   if (d.st) { const [id, st] = d.st.split('|'); return setStatus(b, id, st); }
   if (d.addto) { const [date, pointId] = d.addto.split('|'); A.proxy.qty = {}; go('proxy'); return loadProxy({ date, pointId }); }
   if (d.pdate) { A.proxy.date = d.pdate; A.proxy.pointId = null; $$('[data-pdate]').forEach(x => x.setAttribute('aria-pressed', x === b)); return loadProxyWeek(); }

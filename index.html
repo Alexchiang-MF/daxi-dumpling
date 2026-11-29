@@ -506,7 +506,7 @@ function orderCard(o) {
   } else if (o.status === '已收款' || o.status === '已取貨') {
     extra = `<div class="okline"><i class="ti ti-circle-check" aria-hidden="true"></i>${o.status === '已取貨' ? '已取貨，謝謝！' : '團主已確認收款'}</div>`;
   } else if (muted) {
-    extra = `<div class="progress-line" style="color:var(--text-2)">${esc(o.cancelReason || '')}</div>`;
+    extra = `<div class="progress-line" style="color:var(--text-2)">${esc(o.cancelReason || '')}${o.refund === '待退款' ? '<br>已付款項會由團主退還' : o.refund === '已退款' ? `<br>已退款（${esc(o.refundedLabel)}）` : ''}</div>`;
   }
   return `<article class="order ${muted ? 'muted' : ''}">
     <div class="order-head">
