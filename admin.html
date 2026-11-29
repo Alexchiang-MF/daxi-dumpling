@@ -192,7 +192,7 @@
 <section class="view" id="settings">
   <div class="top"><div><h1>設定</h1><p>改完按下方「儲存變更」才會生效</p></div></div>
   <nav class="sjump" aria-label="設定分類">
-    <a href="#s-price">價格</a><a href="#s-flavor">口味</a><a href="#s-point">取貨點</a><a href="#s-rule">成團規則</a><a href="#s-bank">轉帳帳號</a><a href="#s-mail">寄信</a>
+    <a href="#s-price">價格</a><a href="#s-flavor">口味</a><a href="#s-point">取貨點</a><a href="#s-rule">成團規則</a><a href="#s-bank">轉帳與聯絡</a><a href="#s-mail">寄信</a>
   </nav>
   <div class="sgrid" id="sBody"><div class="skel"></div></div>
 </section>
@@ -662,12 +662,13 @@ function renderSettings() {
   </section>
 
   <section class="panel spanel" id="s-bank">
-    <div class="panel-head"><div><h2>轉帳帳號</h2><p>顯示在成團通知信與「我的訂單」</p></div></div>
+    <div class="panel-head"><div><h2>轉帳帳號與聯絡方式</h2><p>轉帳帳號顯示在成團通知信與「我的訂單」；LINE ID 顯示在每封信的最下面</p></div></div>
     <div class="fields">
       <div class="field"><label for="bName">銀行</label><input id="bName" data-key="bankName" value="${esc(v.bankName)}"></div>
       <div class="field"><label for="bCode">銀行代碼</label><input id="bCode" data-key="bankCode" inputmode="numeric" maxlength="3" value="${esc(v.bankCode)}"></div>
       <div class="field"><label for="bAcct">帳號</label><input id="bAcct" data-key="bankAccount" inputmode="numeric" value="${esc(v.bankAccount)}"></div>
       <div class="field"><label for="bHolder">戶名</label><input id="bHolder" data-key="bankHolder" value="${esc(v.bankHolder)}"></div>
+      <div class="field full"><label for="cLine">團主 LINE ID <small>寫在通知信最下面，附加好友連結；留空就不顯示</small></label><input id="cLine" data-key="contactLine" maxlength="31" placeholder="daxi.dumpling" value="${esc(v.contactLine || '')}"></div>
       <div class="field full"><label for="siteUrl">顧客網站網址 <small>寫在通知信裡</small></label><input id="siteUrl" data-key="siteUrl" placeholder="https://你的帳號.github.io/..." value="${esc(v.siteUrl)}"></div>
     </div>
     <div class="bankpre" id="bankPre"></div>
