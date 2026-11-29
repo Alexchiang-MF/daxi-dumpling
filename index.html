@@ -2,6 +2,12 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<script>
+/* LINE 內建瀏覽器不能用 Google 登入：自動改用手機預設瀏覽器開啟；開好後把參數拿掉 */
+(function(){try{var u=new URL(location.href),inLine=/\bLine\//i.test(navigator.userAgent);
+if(inLine&&u.searchParams.get('openExternalBrowser')!=='1'){u.searchParams.set('openExternalBrowser','1');location.replace(u.href);}
+else if(!inLine&&u.searchParams.has('openExternalBrowser')){u.searchParams.delete('openExternalBrowser');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>大溪水餃團</title>
 <meta name="description" content="大溪冷凍水餃團購，每週六日配送，同一個取貨點湊滿 7 袋就成團">
