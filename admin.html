@@ -166,7 +166,7 @@ else if(!inLine&&u.searchParams.has('openExternalBrowser')){u.searchParams.delet
 
 <!-- 月曆 -->
 <section class="view" id="cal">
-  <div class="top"><div><h1>月曆與休團</h1><p>每列一週，週四結單，週六日配送。關閉的週次顧客無法下單。</p></div></div>
+  <div class="top"><div><h1>月曆與休團</h1><p>每列一週，週四結單，週六日配送。可以整個週末休團，也可以只關週六或週日。</p></div></div>
   <div class="monthkpi" id="mkpi"></div>
   <div class="calhead">
     <button class="iconbtn" data-month="-1" aria-label="上個月"><i class="ti ti-chevron-left"></i></button>
@@ -220,6 +220,7 @@ else if(!inLine&&u.searchParams.has('openExternalBrowser')){u.searchParams.delet
 <dialog id="offdlg">
   <form method="dialog" class="dlg">
     <h2 id="offTitle">關閉訂購</h2>
+    <fieldset class="field dayopts" id="offDaysField"><legend>關閉哪幾天</legend><div id="offDays"></div></fieldset>
     <p id="offDesc"></p>
     <div class="field"><label for="offReason">休團原因 <small>會寫進通知信</small></label><input id="offReason" maxlength="20" placeholder="出國旅遊"></div>
     <label class="chk"><input type="checkbox" id="offNotice" checked>同時新增一則跑馬燈公告</label>
@@ -300,18 +301,25 @@ async function loadDash() {
       : d.state === 'upcoming'
         ? `<div class="banner open"><i class="ti ti-calendar" aria-hidden="true"></i><div>這週還沒開放給顧客（${esc(d.cutoffLabel)} 結單）。</div></div>`
         : `<div class="banner closed"><i class="ti ti-lock" aria-hidden="true"></i><div>已過結單（${esc(d.cutoffLabel)}）。你補的訂單直接成立、一定出貨，只受每日 ${d.dailyCapBags} 袋上限限制；付款期限 ${esc(d.payDeadlineLabel)}。</div></div>`;
+  const dayOff = d.state !== 'off' && (d.offDays || []).length
+    ? `<div class="banner closed"><i class="ti ti-calendar-off" aria-hidden="true"></i><div>${d.offDays.map(dayLabel).join('、')} 休團（${esc(d.reason)}），其他天照常。到「月曆與休團」可以恢復。</div></div>` : '';
   const alerts = (d.counts.overdue ? `<div class="banner closed"><i class="ti ti-clock-exclamation" aria-hidden="true"></i><div style="flex:1">已過付款期限，還有 <b>${d.counts.overdue}</b> 筆沒付款。</div><button class="btn btn-ghost btn-sm" data-jump="overdue">看逾期名單</button></div>` : '')
     + (d.counts.refund ? `<div class="banner closed"><i class="ti ti-arrow-back-up" aria-hidden="true"></i><div style="flex:1">有 <b>${d.counts.refund}</b> 筆已取消的訂單待退款。</div><button class="btn btn-ghost btn-sm" data-jump="refund">看待退款</button></div>` : '');
   const allBags = d.days.reduce((s, x) => s + x.used, 0);
+  const openDays = d.days.filter(x => !x.off).length || 2;
   const formed = d.days.reduce((s, x) => s + x.sessions.filter(z => z.status === 'formed').length, 0);
-  $('#dashBody').innerHTML = banner + alerts + `
+  $('#dashBody').innerHTML = banner + dayOff + alerts + `
     <div class="kpis">
-      <div class="kpi hot"><div class="k"><i class="ti ti-shopping-bag" aria-hidden="true"></i>這週總袋數</div><div class="v">${allBags} <small>/ ${d.dailyCapBags * 2}</small></div></div>
+      <div class="kpi hot"><div class="k"><i class="ti ti-shopping-bag" aria-hidden="true"></i>這週總袋數</div><div class="v">${allBags} <small>/ ${d.dailyCapBags * openDays}</small></div></div>
       <div class="kpi"><div class="k"><i class="ti ti-circle-check" aria-hidden="true"></i>已成團場次</div><div class="v">${formed} <small>場</small></div></div>
       <div class="kpi"><div class="k"><i class="ti ti-cash" aria-hidden="true"></i>待核對付款</div><div class="v">${d.counts.toCheck} <small>筆</small></div></div>
       <div class="kpi"><div class="k"><i class="ti ti-sparkles" aria-hidden="true"></i>待回覆留言</div><div class="v">${d.counts.newWishes} <small>則</small></div></div>
     </div>
-    <div class="days">${d.days.map(day => `
+    <div class="days">${d.days.map(day => day.off && d.state !== 'off' ? `
+      <div class="panel dayoff">
+        <div class="panel-head"><h2>${esc(day.label)}</h2><span class="chip no">休團</span></div>
+        <p><i class="ti ti-calendar-off" aria-hidden="true"></i> 這天休團${d.reason ? `（${esc(d.reason)}）` : ''}，顧客無法下單。</p>
+      </div>` : `
       <div class="panel">
         <div class="panel-head"><h2>${esc(day.label)}</h2><span class="chip ${day.used >= d.dailyCapBags ? 'no' : 'wait'}">剩 ${d.dailyCapBags - day.used} 袋</span></div>
         <div class="cap">當日已訂 <strong>${day.used}</strong> / ${d.dailyCapBags} 袋<div class="meter ${day.used >= d.dailyCapBags ? 'over' : ''}"><span style="width:${Math.min(100, Math.round(day.used / d.dailyCapBags * 100))}%"></span></div></div>
@@ -466,7 +474,7 @@ function renderProxy() {
   const unit = prices.length ? prices[0].price : 0;
   const left = d.dailyCapBags - day.used;
   const closed = d.state === 'closed';
-  const blocked = d.state === 'off' || d.state === 'done';
+  const blocked = d.state === 'off' || d.state === 'done' || day.off;
   $('#payField').hidden = !closed;
   $('#postInfo').hidden = !closed;
   $('#sDay').textContent = dayLabel(P.date);
@@ -476,7 +484,7 @@ function renderProxy() {
   $('#sAmt').textContent = money(n * unit);
   const over = n > left;
   $('#capbox').className = 'capbox ' + (over || blocked ? 'bad' : 'ok');
-  $('#capbox').innerHTML = blocked ? `<i class="ti ti-alert-triangle" aria-hidden="true"></i> 這週${d.state === 'off' ? '休團' : '已配送完'}，不能下單`
+  $('#capbox').innerHTML = blocked ? `<i class="ti ti-alert-triangle" aria-hidden="true"></i> ${d.state === 'done' ? '這週已配送完' : d.state === 'off' ? '這週休團' : '這天休團'}，不能下單`
     : over ? `<i class="ti ti-alert-triangle" aria-hidden="true"></i> 超過當日上限：只剩 ${left} 袋`
       : `<i class="ti ti-circle-check" aria-hidden="true"></i> 當日剩 ${left} 袋，送出後剩 ${left - n} 袋`;
   $('#pSubmit').disabled = over || blocked || !P.pointId || n < 1;
@@ -536,7 +544,7 @@ async function loadCal() {
   $('#mkpi').innerHTML = `
     <div class="kpi"><div class="k">本月袋數</div><div class="v">${c.summary.bags} <small>袋</small></div></div>
     <div class="kpi"><div class="k">成團場次</div><div class="v">${c.summary.formed} <small>場</small></div></div>
-    <div class="kpi"><div class="k">休團週數</div><div class="v">${c.summary.offWeeks} <small>週</small></div></div>`;
+    <div class="kpi"><div class="k">休團天數</div><div class="v">${c.summary.offDays} <small>天</small></div></div>`;
   const rows = [`<div class="wk head"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div><div>本週訂購</div></div>`];
   c.weeks.forEach(w => {
     let cells = '';
@@ -547,45 +555,72 @@ async function loadCal() {
     }
     const we = day => {
       let body;
-      if (w.state === 'off') body = `<div class="tot">休團</div><div class="sub">${esc(w.reason)}</div>`;
+      if (day.off) body = `<div class="tot">休團</div><div class="sub">${esc(w.reason)}</div>`;
       else if (w.state === 'upcoming' && !day.bags) body = `<div class="sub" style="margin-top:6px">尚未開放</div>`;
       else body = `<div class="tot">${day.bags} <small>袋</small></div><div class="sub">成團 ${day.formed} 點${w.state === 'open' ? '，募集中' : ''}</div>`;
-      return `<div class="cell we ${day.date.slice(0, 7) !== c.month ? 'out' : ''} ${day.date === c.today ? 'today' : ''}"><span class="d">${+day.date.slice(8)}</span>${body}</div>`;
+      return `<div class="cell we ${day.off ? 'offday' : ''} ${day.date.slice(0, 7) !== c.month ? 'out' : ''} ${day.date === c.today ? 'today' : ''}"><span class="d">${+day.date.slice(8)}</span>${body}</div>`;
     };
-    const label = { open: '開放中', closed: '已結單', upcoming: '照常開放', off: '已休團' }[w.state];
+    const partial = w.state !== 'off' && (w.offDays || []).length === 1;
+    const wd = s => '週' + dayLabel(s).slice(-2, -1);
+    const label = partial ? `${wd(w.offDays[0])}休團` : { open: '開放中', closed: '已結單', upcoming: '照常開放', off: '已休團' }[w.state];
     const act = w.state === 'done' ? `<span class="chip ok" style="align-self:flex-start">已完成</span>`
       : `<label style="display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer">
-          <span class="switch"><input type="checkbox" data-wk="${w.week}" ${w.state !== 'off' ? 'checked' : ''} aria-label="${dayLabel(w.week)} 週末開放訂購"><span></span></span>${label}</label>`;
-    rows.push(`<div class="wk ${w.state}"><div class="wlabel">${dayLabel(w.week)}、${dayLabel(addDays(w.week, 1))}</div>${cells}${we(w.days[0])}${we(w.days[1])}<div class="wact">${act}</div></div>`);
+          <span class="switch"><input type="checkbox" data-wk="${w.week}" ${w.state !== 'off' ? 'checked' : ''} aria-label="${dayLabel(w.week)} 週末開放訂購"><span></span></span>${label}</label>`
+        + (partial ? `<button class="btn btn-ghost btn-sm" data-reopen="${w.week}|${w.offDays[0]}">恢復${wd(w.offDays[0])}</button>` : '');
+    rows.push(`<div class="wk ${w.state} ${partial ? 'part' : ''}"><div class="wlabel">${dayLabel(w.week)}、${dayLabel(addDays(w.week, 1))}</div>${cells}${we(w.days[0])}${we(w.days[1])}<div class="wact">${act}</div></div>`);
   });
   $('#calgrid').innerHTML = rows.join('');
 }
 
 let pendingWeek = null;
+/** 關閉對話框：選關哪幾天（已休團的那天不列），訂單袋數跟著選擇更新 */
+function offChoice() {
+  const w = A.cal.weeks.find(x => x.week === pendingWeek);
+  const v = ($('input[name="offd"]:checked') || {}).value;
+  return v === 'all' ? w.days.filter(x => !x.off) : w.days.filter(x => x.date === v);
+}
+function offDescUpdate() {
+  const days = offChoice();
+  const bags = days.reduce((s, x) => s + x.bags, 0);
+  const which = days.map(x => dayLabel(x.date)).join('、');
+  $('#offTitle').textContent = `關閉 ${which} 的訂購`;
+  $('#offDesc').innerHTML = bags ? `${which} 已有 <b>${bags} 袋</b>訂單。關閉後全部取消，並寄信通知顧客（沒 Email 的會列給你）。` : `${which} 還沒有訂單。關閉後顧客無法訂這${days.length > 1 ? '兩' : ''}天。`;
+}
 document.addEventListener('change', async e => {
+  if (e.target.name === 'offd') return offDescUpdate();
   const sw = e.target.closest('[data-wk]');
   if (!sw) return;
   const week = sw.dataset.wk;
   if (!sw.checked) {
     sw.checked = true;
     pendingWeek = week;
-    $('#offTitle').textContent = `關閉 ${dayLabel(week)}、${dayLabel(addDays(week, 1))} 的訂購`;
     const w = A.cal.weeks.find(x => x.week === week);
-    const bags = w ? w.days[0].bags + w.days[1].bags : 0;
-    $('#offDesc').innerHTML = bags ? `這週已有 <b>${bags} 袋</b>訂單。關閉後全部取消，並寄信通知顧客（沒 Email 的會列給你）。` : '這週還沒有訂單。關閉後顧客看不到這週的場次。';
-    $('#offReason').value = '';
+    const open = w.days.filter(x => !x.off);
+    const opts = (open.length > 1 ? [['all', '整個週末']] : []).concat(open.map(x => [x.date, `只關 ${dayLabel(x.date)}`]));
+    $('#offDays').innerHTML = opts.map(([v, l], i) => `<label class="chk"><input type="radio" name="offd" value="${v}" ${i === 0 ? 'checked' : ''}>${l}</label>`).join('');
+    $('#offDaysField').hidden = opts.length < 2;
+    offDescUpdate();
+    $('#offReason').value = (w.offDays || []).length ? w.reason : '';
     $('#offdlg').showModal();
   } else {
-    try { await api('admin.setWeekOpen', { week, open: true }); toast(`${dayLabel(week)} 週末已恢復開放`); loadCal(); }
+    try { await api('admin.setWeekOpen', { week, open: true }); toast(`${dayLabel(week)} 週末已恢復開放`); A.dash = null; loadCal(); }
     catch (err) { sw.checked = false; toast(err.message, 'err'); }
   }
 });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-reopen]');
+  if (!b) return;
+  const [week, date] = b.dataset.reopen.split('|');
+  try { await api('admin.setWeekOpen', { week, days: [date], open: true }); toast(`${dayLabel(date)} 已恢復開放`); A.dash = null; loadCal(); }
+  catch (err) { toast(err.message, 'err'); }
+});
 $('#offdlg').addEventListener('close', async () => {
   if ($('#offdlg').returnValue !== 'ok' || !pendingWeek) return;
+  const days = offChoice().map(x => x.date);
   const week = pendingWeek; pendingWeek = null;
   try {
-    const r = await api('admin.setWeekOpen', { week, open: false, reason: $('#offReason').value.trim() || '休假', addNotice: $('#offNotice').checked });
-    toast(`已關閉 ${dayLabel(week)} 週末${r.cancelled ? `，取消 ${r.cancelled} 筆訂單並寄信` : ''}`);
+    const r = await api('admin.setWeekOpen', { week, days, open: false, reason: $('#offReason').value.trim() || '休假', addNotice: $('#offNotice').checked });
+    toast(`已關閉 ${days.map(dayLabel).join('、')}${r.cancelled ? `，取消 ${r.cancelled} 筆訂單並寄信` : ''}`);
     A.dash = null; loadCal();
   } catch (err) { toast(err.message, 'err'); }
 });

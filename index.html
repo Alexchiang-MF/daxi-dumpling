@@ -189,7 +189,7 @@ dialog::backdrop{background:rgba(10,18,38,.55)}
 <script src="js/api.js"></script>
 <script>
 const S = {
-  cat: null, wk: 0, day: 0,
+  cat: null, wk: 0, day: -1,   // day -1：自動選第一個沒休團的配送日
   order: null,          // { week, date, pointId, editId }
   qty: {},
   mine: null,
@@ -284,7 +284,8 @@ function renderMarquee(list) {
 function weekTabLabel(w) {
   const { m, d } = ymdParts(w.week);
   const e = ymdParts(addDays(w.week, 1));
-  return `${m}/${d}・${e.m}/${e.d}`;
+  const off = (w.days || []).filter(x => x.off).map(x => x.label.charAt(x.label.indexOf('（') + 1));
+  return `${m}/${d}・${e.m}/${e.d}${off.length ? `<small>週${off.join('')}休團</small>` : ''}`;
 }
 
 function renderHome() {
@@ -313,13 +314,24 @@ function renderHome() {
   renderFlow(w);
   tick();
 
+  if (S.day < 0) S.day = Math.max(0, w.days.findIndex(x => !x.off));
   S.day = Math.min(S.day, w.days.length - 1);
   const d = w.days[S.day];
   const cap = cat.rules.dailyCapBags;
   const used = cap - d.remaining;
-  $('#weekBody').innerHTML = `
-    <div class="daytabs" role="tablist">${w.days.map((x, i) =>
-      `<button class="daytab" role="tab" aria-selected="${i === S.day}" data-day="${i}">週${x.label.charAt(x.label.indexOf('（') + 1)}<small>${x.label.slice(0, x.label.indexOf('（'))}</small></button>`).join('')}</div>
+  const tabs = `<div class="daytabs" role="tablist">${w.days.map((x, i) =>
+      `<button class="daytab ${x.off ? 'off' : ''}" role="tab" aria-selected="${i === S.day}" data-day="${i}">週${x.label.charAt(x.label.indexOf('（') + 1)}<small>${x.label.slice(0, x.label.indexOf('（'))}${x.off ? ' 休團' : ''}</small></button>`).join('')}</div>`;
+  if (d.off) {
+    const other = w.days.findIndex(x => !x.off);
+    $('#weekBody').innerHTML = tabs + `<div class="offweek">
+      <i class="ti ti-calendar-off" aria-hidden="true"></i>
+      <h3>${dayLabel(d.date)} 休團</h3>
+      <p>這天暫停訂購${w.reason ? '<br>原因：' + esc(w.reason) : ''}</p>
+      ${other >= 0 ? `<p>${dayLabel(w.days[other].date)} 照常配送</p><button class="btn btn-primary" data-day="${other}" style="margin-top:14px">改看 ${dayLabel(w.days[other].date)}</button>` : ''}
+    </div>`;
+    return;
+  }
+  $('#weekBody').innerHTML = tabs + `
     <div class="remain">
       <span>當日還剩 <strong>${d.remaining}</strong> 袋</span>
       <div class="meter" aria-hidden="true"><span style="width:${Math.round(used / cap * 100)}%"></span></div>
@@ -359,7 +371,9 @@ function renderFlow(w) {
   const starts = S.cat.points.map(p => p.pickup.split('-')[0]).filter(Boolean).sort();
   const d1 = ymdParts(w.week), d2 = ymdParts(addDays(w.week, 1));
   const short = l => l.replace(/（(.)）/, ' 週$1');
-  const pickDays = d1.m === d2.m ? `${d1.m}/${d1.d}、${d2.d}` : `${d1.m}/${d1.d}、${d2.m}/${d2.d}`;
+  const openDays = (w.days || []).filter(x => !x.off);
+  const pickDays = openDays.length === 1 ? short(openDays[0].label)
+    : d1.m === d2.m ? `${d1.m}/${d1.d}、${d2.d}` : `${d1.m}/${d1.d}、${d2.m}/${d2.d}`;
   const steps = [
     ['ti-shopping-bag', '下單', '現在起', '隨時可訂', true],
     ['ti-lock', '結單', short(cDay), cTime + ' 截止'],
@@ -585,7 +599,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.go) go(d.go);
-  else if (d.week !== undefined) { S.wk = +d.week; S.day = 0; renderHome(); }
+  else if (d.week !== undefined) { S.wk = +d.week; S.day = -1; renderHome(); }
   else if (d.day !== undefined) { S.day = +d.day; renderHome(); }
   else if (d.pick) {
     const w = S.cat.weeks[S.wk];

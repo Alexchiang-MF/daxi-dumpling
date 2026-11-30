@@ -102,6 +102,10 @@ button{font:inherit;cursor:pointer}
 .daytab small{font-size:15px;font-weight:500;color:var(--text-2);margin-top:4px}
 .daytab[aria-selected="true"]{background:var(--navy);color:#fff}
 .daytab[aria-selected="true"] small{color:var(--sun)}
+.daytab.off{color:var(--text-2)}
+.daytab.off small{color:var(--brick);font-weight:700}
+.daytab.off[aria-selected="true"]{background:var(--brick);color:#fff}
+.daytab.off[aria-selected="true"] small{color:#fff}
 
 /* ticket cards */
 .tickets{display:grid;gap:18px;margin-top:18px}
@@ -232,7 +236,9 @@ button{font:inherit;cursor:pointer}
 .open2{font-size:15px;font-weight:700;color:var(--text-2)}
 .weektabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .weektab{border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;min-height:48px;font-size:18px;font-weight:700}
+.weektab small{display:block;font-size:14px;line-height:1.1;color:var(--brick)}
 .weektab[aria-selected="true"]{border-color:var(--sun);background:var(--sun);color:#2a2003}
+.weektab[aria-selected="true"] small{color:#8a2a17}
 .weektab:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .pickup{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--text-2);margin-top:2px}
 .field textarea{border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:18px;padding:12px 16px;font-family:inherit;resize:vertical}
