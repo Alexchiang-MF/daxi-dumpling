@@ -156,8 +156,8 @@ const WD = ['日', '一', '二', '三', '四', '五', '六'];
 function ymdParts(s) { const [y, m, d] = s.split('-').map(Number); return { y, m, d }; }
 function dayLabel(s) { const { y, m, d } = ymdParts(s); return `${m}/${d}（${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）`; }
 function addDays(s, n) { const { y, m, d } = ymdParts(s); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
-function countdown(iso) {
-  let s = Math.max(0, Math.floor((new Date(iso) - Date.now()) / 1000));
+function countdown(iso, current = Date.now()) {
+  let s = Math.max(0, Math.floor((new Date(iso) - current) / 1000));
   const d = Math.floor(s / 86400); s %= 86400;
   const h = Math.floor(s / 3600); s %= 3600;
   return `${d} 天 ${h} 時 ${Math.floor(s / 60)} 分`;

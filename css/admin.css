@@ -1,9 +1,9 @@
 :root{
-  --navy:#16284d; --navy-2:#20386a; --navy-ink:#0e1a33;
-  --sun:#ffc83d; --sun-deep:#c4920f; --sun-soft:#fff3cc; --sun-text:#6b4f00;
+  --navy:#102949; --navy-2:#20386a; --navy-ink:#0e1a33;
+  --sun:#ffc64d; --sun-deep:#c4920f; --sun-soft:#fff3cc; --sun-text:#6b4f00;
   --leaf:#2f7d4f; --leaf-soft:#e2f3e8;
   --brick:#b3402a; --brick-soft:#fbe7e2;
-  --page:#f3f5fa; --card:#ffffff; --line:#d5dbe8; --line-2:#e7ebf3;
+  --page:#f9f7f1; --card:#ffffff; --line:#dcdedc; --line-2:#e7e7e2;
   --text:#14213d; --text-2:#46536e;
   --accent-ink:var(--navy);
 }
@@ -38,7 +38,7 @@ button{cursor:pointer}
 .side{
   background:var(--navy);color:#fff;padding:22px 16px;position:sticky;top:0;height:100dvh;
   display:flex;flex-direction:column;gap:6px;
-  background-image:radial-gradient(rgba(255,255,255,.07) 1.2px,transparent 1.3px);background-size:20px 20px;
+  overflow:auto;
 }
 .logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;padding:4px 8px 22px}
 .logo i{color:var(--sun);font-size:28px}
@@ -64,9 +64,9 @@ main{padding:28px 32px 60px;max-width:1180px;width:100%;min-width:0}
 
 /* buttons */
 .btn{border:0;border-radius:14px;min-height:50px;padding:0 20px;font-size:18px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:transform .08s,box-shadow .08s}
-.btn-primary{background:var(--sun);color:#2a2003;box-shadow:0 4px 0 var(--sun-deep)}
+.btn-primary{background:var(--sun);color:#102949}
 .btn-primary:active{transform:translateY(3px);box-shadow:0 1px 0 var(--sun-deep)}
-.btn-navy{background:var(--navy);color:#fff;box-shadow:0 4px 0 #0a1430}
+.btn-navy{background:var(--navy);color:#fff}
 :root[data-theme="dark"] .btn-navy{background:#2d4b8a}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn-navy{background:#2d4b8a}}
 .btn-navy:active{transform:translateY(3px);box-shadow:0 1px 0 #0a1430}
@@ -105,8 +105,8 @@ main{padding:28px 32px 60px;max-width:1180px;width:100%;min-width:0}
 .meter.over span{background:var(--brick)}
 .srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:2px dashed var(--line-2)}
 .srow h3{font-size:17px;font-weight:700}
-.mini{display:flex;gap:4px;margin-top:6px}
-.mini span{width:18px;height:18px;border-radius:5px;border:2px dashed var(--line)}
+.mini{display:flex;align-items:center;gap:3px;margin-top:7px;flex-wrap:wrap}
+.mini span{width:14px;height:6px;border-radius:2px;background:var(--line)}
 .mini span.on{border:0;background:var(--navy)}
 :root[data-theme="dark"] .mini span.on{background:var(--sun)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mini span.on{background:var(--sun)}}
@@ -352,4 +352,93 @@ dialog::backdrop{background:rgba(10,18,38,.55)}
   .prow{grid-template-columns:1fr}
   .addprice,.rulegrid{grid-template-columns:1fr}
   .savebar{bottom:96px;width:calc(100% - 32px);justify-content:space-between}
+}
+
+/* 手機作業、核帳與休團確認 */
+body{font-variant-numeric:tabular-nums}
+.side .logo img,.mtop img{background:#fff4d6;border-radius:12px;padding:2px}
+.side .logo{font-size:18px;letter-spacing:.015em}
+.mobile-logout{background:transparent;border:none;margin-left:auto;min-height:44px;font-size:15px;padding:0 12px}
+.btn-sm,.chipbtn,.chk{min-height:44px}
+.btn,.chipbtn,.kpi,.panel,.search,.field input,.field select,.field textarea,.pt{border-width:1px}
+.btn:active{box-shadow:none;transform:scale(.98)}
+.kpi.task{text-align:left}
+.kpi.task .v{display:flex;align-items:baseline;gap:6px}
+.task .v i{margin-left:auto;font-size:20px;color:var(--text-2)}
+.kpi.task:hover,.chipbtn:hover,.pt:hover{border-color:var(--text)}
+.banner{font-size:16px;overflow-wrap:anywhere}
+.weekchips .chipbtn{font-weight:700;padding-inline:15px}
+#results{margin:0 0 12px;font-size:15px;color:var(--text-2)}
+.orow{overflow-wrap:anywhere}
+.orow .who a{display:inline-block;color:var(--accent-ink);text-underline-offset:3px;font-size:16px}
+.orow .pay code{font-weight:700}
+.olist .empty .btn{margin-top:15px}
+#offDesc{background:var(--brick-soft);color:var(--text);padding:14px 16px;border-radius:14px}
+#offDesc b{color:var(--brick)}
+#offform .acts{grid-template-columns:1fr auto}
+#closeDay{background:#aa3525;color:white;border:0}
+#offDays .chk{margin:0;cursor:pointer}
+.wact{flex-wrap:wrap}
+.wact .btn{width:auto}
+#offform .field{min-width:0}
+#offform .btn{padding-inline:12px;font-size:16px}
+#offform input{min-width:0}
+#calgrid[inert]{opacity:.6}
+#pPts .pt[aria-checked=true]{box-shadow:inset 0 0 0 2px var(--accent-ink)}
+:focus-visible{outline:3px solid #2684dc!important;outline-offset:2px}
+@media(max-width:1220px) and (min-width:901px){
+  .shell{grid-template-columns:210px minmax(0,1fr)}
+  .side{padding-inline:10px}
+  .side .logo{font-size:16px}
+  main{padding-inline:20px}
+  .orow.head{display:none}
+  .orow{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .orow .who{grid-column:span 2}
+  .orow .act{grid-column:1/-1}
+  .lbl{display:block;font-size:14px;color:var(--text-2)}
+  .panel,.kpi{padding:14px}
+  .days,.formgrid{grid-template-columns:1fr}
+  .prow,.addprice,.rulegrid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:900px){
+  .mtop{padding:8px 14px}
+  .mtab button{padding-inline:0}
+  .top{align-items:center;gap:8px;margin-bottom:16px}
+  .top p{font-size:15px}
+  #dash .top .btn,#orders .top .btn{width:auto;min-height:44px;font-size:15px;padding-inline:12px}
+  .weekchips{gap:6px;margin-bottom:12px}
+  .weekchips .chipbtn{flex:1 0 auto;font-size:15px;padding-inline:9px}
+  .panel{padding:15px}
+  .panel-head h2{font-size:19px}
+  .panel-head{flex-wrap:wrap}
+  .kpis{gap:10px;margin-bottom:14px}
+  .kpi{padding:12px}
+  .kpi .v{font-size:27px}
+  .kpi .k{font-size:14px}
+  .banner{font-size:15px;padding:12px;gap:8px;margin-bottom:14px}
+  .chip{padding:4px 9px;font-size:14px}
+  .filters{gap:6px}
+  .filters .chipbtn{font-size:15px;padding-inline:12px}
+  .filters .search-wrap{order:-1}
+  .orow{padding:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orow .who a{padding-block:8px}
+  .orow .act .btn{width:auto;min-height:46px}
+  .srow{gap:6px}
+  .srow h3{font-size:16px}
+  .srow .btn{padding-inline:10px}
+  .mini em{margin-left:0}
+  .mini span{width:9px}
+  .daychips{display:grid;grid-template-columns:1fr 1fr}
+  .daychips button{padding-inline:4px}
+  input,textarea,.pt,.step{scroll-margin-block:100px}
+}
+@media(max-width:400px){
+  .dlg{padding:16px}
+  #offform .acts{grid-template-columns:1fr}
+  .banner{flex-wrap:wrap}
+  .srow{grid-template-columns:1fr}
+  .srow>span{justify-content:space-between}
+  .mtop .logo{font-size:16px;gap:6px}
+  .monthkpi .kpi{padding:8px}
+  .monthkpi .kpi .k{font-size:13px}
 }
