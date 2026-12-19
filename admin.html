@@ -253,7 +253,7 @@ const ORDER_CHIP = { '預訂中': 'wait', '待付款': 'no', '待核對': 'wait'
 function gate(msg) {
   $('#gate').hidden = false; $('#shell').hidden = true; $('#mtab').hidden = true;
   $('#gateMsg').textContent = msg || '請用團主的 Google 帳號登入';
-  Auth.button($('#gbtn'), { width: 280 });
+  Auth.button($('#gbtn'), { width: 250 });
 }
 Auth.onChange(async user => {
   if (!user) return gate();
@@ -935,7 +935,11 @@ window.addEventListener('beforeunload', e => { if (!$('#savebar').hidden) { e.pr
 /* ---------- 啟動 ---------- */
 Auth.init();
 if (!Auth.ok()) gate();
-window.addEventListener('gsi-ready', () => { if (!Auth.ok()) gate(); });
+setTimeout(() => {
+  if (!Auth.ok() && !$('#gbtn iframe') && !window.google?.accounts?.id) {
+    $('#gateMsg').textContent = 'Google 登入尚未載入，請確認網路或使用 Chrome、Safari 開啟。';
+  }
+}, 8000);
 </script>
 </body>
 </html>

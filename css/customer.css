@@ -57,6 +57,8 @@ body :focus-visible{outline:3px solid #2684dc!important;outline-offset:3px}
 #v-home.active{display:grid;grid-template-columns:minmax(300px, .58fr) minmax(0,1fr);gap:24px 40px;align-items:start}
 .marq{grid-column:1/-1;display:flex;align-items:center;gap:15px;padding:10px 16px;background:var(--sun-soft);border-radius:14px;font-size:16px;overflow-wrap:anywhere}
 .tag{flex:none;font-weight:800}
+.news span{display:block}
+.news-toggle{display:none}
 .hero{background:#0c2547 url("../assets/generated/2026-11-29_hero-dumplings.png") center 46%/cover no-repeat;color:#fff;border-radius:26px;min-height:340px;display:flex;flex-direction:column;justify-content:center;padding:32px 7%;position:relative;isolation:isolate;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c2547 7%,#0c2547e8 41%,transparent 73%)}
 .origin{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;letter-spacing:.12em;color:#ffda86}
@@ -286,7 +288,15 @@ input,textarea,.step{scroll-margin-block:110px}
 }
 @media(max-width:680px){
   .mast,.app{padding-inline:16px}
-  .app{padding-top:14px}
+  .app{padding-top:10px}
+  #v-home.active{gap:14px}
+  .marq{padding:0 0 0 12px;gap:9px;font-size:15px;border-radius:12px;min-height:44px}
+  .news{min-width:0;flex:1;padding-block:8px}
+  .marq:not(.expanded) .news span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .marq:not(.expanded) .news span+span{display:none}
+  .news span+span{padding-top:7px}
+  .news-toggle{display:grid;place-items:center;color:inherit;font-size:19px;width:44px;height:44px;border:0;background:none}
+  .expanded .news-toggle{transform:rotate(180deg)}
   .intro{display:block}
   .brand{font-size:17px;gap:5px}
   .brand img{width:35px}
@@ -294,8 +304,8 @@ input,textarea,.step{scroll-margin-block:110px}
   .who{font-size:14px;padding:4px 10px;max-width:104px}
   .account{gap:5px}
   .account a{white-space:nowrap;font-size:14px}
-  .hero{border-radius:19px;min-height:154px;padding:17px 20px;background-position:center 48%}
-  .hero h1{font-size:30px;margin:8px 0;line-height:1.12}
+  .hero{border-radius:19px;min-height:130px;padding:12px 20px;background-position:center 48%}
+  .hero h1{font-size:29px;margin:5px 0;line-height:1.12}
   .hero p{font-size:16px}
   .origin{font-size:13px}
   .countdown{position:relative;border-radius:16px;padding:12px 14px;margin-top:10px}
@@ -311,12 +321,12 @@ input,textarea,.step{scroll-margin-block:110px}
   .num{height:25px;width:25px;font-size:15px}
   .remain,.open2,#limit{font-size:14px}
   .remain b{font-size:16px}
-  .weektabs{gap:7px;margin-bottom:20px}
+  .weektabs{gap:7px;margin-bottom:16px}
   .daytab{border-radius:13px;padding-block:9px}
   .daytab span{font-size:20px}
   .daytab small{font-size:14px}
   .tickets{grid-template-columns:1fr;gap:14px}
-  .ticket-top{padding:16px}
+  .ticket-top{padding:14px 16px}
   .ticket-bottom{padding:12px 16px 15px}
   .point{display:flex;align-items:center;flex-wrap:wrap;gap:0 10px;justify-content:space-between}
   .point h3{font-size:18px}

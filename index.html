@@ -17,7 +17,7 @@ else if(!inLine&&u.searchParams.has('openExternalBrowser')){u.searchParams.delet
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <link rel="icon" href="assets/dumpling.svg">
-<link rel="stylesheet" href="css/customer.css?v=1219">
+<link rel="stylesheet" href="css/customer.css?v=1219b">
 <style>
 /* 共用狀態 */
 .skel{background:linear-gradient(90deg,var(--line) 0,color-mix(in srgb,var(--line) 40%,transparent) 50%,var(--line) 100%);background-size:200% 100%;animation:sk 1.2s infinite linear;border-radius:20px;height:230px}
@@ -238,15 +238,12 @@ function needLogin(why, then) {
   S.afterLogin = then || null;
   $('#loginWhy').textContent = why || '登入後才能下單、查訂單';
   $('#loginHelp').hidden = true;
-  Auth.button($('#gbtn'), { width: 260 });
-  setTimeout(() => { $('#loginHelp').hidden = !!window.google?.accounts?.id; }, 5000);
   if (!$('#loginDlg').open) $('#loginDlg').showModal();
+  Auth.button($('#gbtn'), { width: 260 });
+  setTimeout(() => { $('#loginHelp').hidden = !!$('#gbtn iframe'); }, 8000);
 }
 $('#loginDlg').addEventListener('cancel', () => { S.afterLogin = null; });
-window.addEventListener('gsi-ready', () => {
-  $('#loginHelp').hidden = true;
-  if ($('#loginDlg').open) Auth.button($('#gbtn'), { width: 260 });
-});
+
 $('#loginClose').onclick = () => { S.afterLogin = null; $('#loginDlg').close(); };
 
 function renderWho(user) {
@@ -263,18 +260,27 @@ function renderWho(user) {
   }
 }
 $('#whoBtn').onclick = () => {
-  if (Auth.user) { if (confirm('要登出嗎？')) {
+  if (Auth.user) {
+    if (!confirm('要登出嗎？')) return;
     store.del(PROFILE_KEY);
     S.order = null;
     $('#nm').value = $('#ph').value = $('#nt').value = '';
     if (location.hash === '#order') go('home');
-    Auth.clear(); toast('已登出'); } }
-  else needLogin('登入後才能下單、查訂單');
+    Auth.clear(); toast('已登出');
+  } else needLogin('登入後才能下單、查訂單');
 };
 
 Auth.onChange(async user => {
   renderWho(user);
-  if (!user) { S.mine = null; renderMine(); return; }
+  if (!user) {
+    S.mine = null;
+    renderMine();
+    if ($('#loginDlg').open) {
+      $('#loginHelp').hidden = true;
+      Auth.button($('#gbtn'), { width: 260 });
+    }
+    return;
+  }
   if ($('#loginDlg').open) $('#loginDlg').close();
   const next = S.afterLogin; S.afterLogin = null;
   if (next) next();
@@ -304,8 +310,16 @@ async function loadCatalog() {
 function renderMarquee(list) {
   const m = $('#marq');
   if (!list.length) { m.hidden = true; return; }
-  m.innerHTML = `<span class="tag"><i class="ti ti-speakerphone" aria-hidden="true"></i> 公告</span>
-    <div>${list.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
+  m.classList.remove('expanded');
+  const text = list.map(x => `<span>${esc(x)}</span>`).join('');
+  m.innerHTML = `<span class="tag"><i class="ti ti-speakerphone" aria-hidden="true"></i> 公告${list.length > 1 ? ' (' + list.length + ')' : ''}</span>
+    <div class="news" id="news">${text}</div>
+    <button class="news-toggle" aria-controls="news" aria-expanded="false" aria-label="展開公告"><i class="ti ti-chevron-down" aria-hidden="true"></i></button>`;
+  m.querySelector('button').onclick = e => {
+    const open = m.classList.toggle('expanded');
+    e.currentTarget.setAttribute('aria-expanded',open);
+    e.currentTarget.setAttribute('aria-label',open ? '收合公告' : '展開公告');
+  };
   m.hidden = false;
 }
 
